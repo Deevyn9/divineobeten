@@ -28,15 +28,14 @@ const socialImage = new URL(image, siteUrl).toString();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- boot flags: run before first paint -->
+    <!-- boot flags: run before first paint. every page starts hidden behind the curtain -->
     <script is:inline>
       (function () {
         if (window.__booted) return;
         window.__booted = true;
         window.__curtain = { state: "covered" };
         var root = document.documentElement;
-        root.classList.add("is-loading");
-        if (location.pathname === "/") root.classList.add("hero-pending");
+        root.classList.add("is-loading", "hero-pending");
         // failsafe: the site can never stay covered if a script fails
         setTimeout(function () {
           root.classList.remove("is-loading");
@@ -118,12 +117,27 @@ const socialImage = new URL(image, siteUrl).toString();
         will-change: transform, opacity;
       }
 
-      html.hero-pending [data-hero] { opacity: 0; transform: translateY(32px); }
-      html.hero-pending [data-hero-nav] { opacity: 0; transform: translateY(-16px); }
+      /* entrance: tagged elements stagger in, untagged pages rise in as one block */
+      html.hero-pending [data-hero] {
+        opacity: 0;
+        transform: translateY(32px);
+      }
+      html.hero-pending [data-hero-nav] {
+        opacity: 0;
+        transform: translateY(-16px);
+      }
+      html.hero-pending #page:not(:has([data-hero])) {
+        opacity: 0;
+        transform: translateY(24px);
+      }
 
       @media (prefers-reduced-motion: reduce) {
         html.hero-pending [data-hero],
-        html.hero-pending [data-hero-nav] { opacity: 1; transform: none; }
+        html.hero-pending [data-hero-nav],
+        html.hero-pending #page {
+          opacity: 1 !important;
+          transform: none !important;
+        }
       }
     </style>
 
@@ -149,8 +163,16 @@ const socialImage = new URL(image, siteUrl).toString();
     </noscript>
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0b0b0c"
+      media="(prefers-color-scheme: dark)"
+    />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -200,16 +222,91 @@ const socialImage = new URL(image, siteUrl).toString();
       window.addEventListener("curtain:unlock", () => lenis.start());
     </script>
 
-    <!-- keep theme + flag hero on the incoming document -->
+    <script>
+      import "../scripts/sound";
+    </script>
+
+    <!-- page entrance, for every page: runs as the curtain lifts -->
+    <script>
+      import { gsap } from "gsap";
+
+      const reduced = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const reveal = () => {
+        const root = document.documentElement;
+        if (!root.classList.contains("hero-pending")) return;
+
+        const explicit = gsap.utils.toArray<HTMLElement>("[data-hero]");
+        const page = document.getElementById("page");
+        const whole = explicit.length === 0 && !!page;
+        const items = whole ? [page as HTMLElement] : explicit;
+        const nav = gsap.utils.toArray<HTMLElement>("[data-hero-nav]");
+
+        if (reduced() || (!items.length && !nav.length)) {
+          root.classList.remove("hero-pending");
+          return;
+        }
+
+        if (nav.length) {
+          gsap.fromTo(
+            nav,
+            { y: -16, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.6,
+              delay: 0.35,
+              ease: "power3.out",
+              clearProps: "transform,opacity",
+            },
+          );
+        }
+        gsap.fromTo(
+          items,
+          { y: whole ? 24 : 32, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            delay: 0.45,
+            stagger: 0.08,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+        );
+
+        // from-values are already applied inline, so dropping the class can't flash
+        root.classList.remove("hero-pending");
+      };
+
+      const init = () => {
+        const root = document.documentElement;
+        if (!root.classList.contains("hero-pending")) return;
+
+        // failsafe: content can never stay hidden
+        setTimeout(() => root.classList.remove("hero-pending"), 10000);
+
+        const state = (window as any).__curtain?.state;
+        if (state === "covering" || state === "covered") {
+          window.addEventListener("curtain:reveal", reveal, { once: true });
+        } else {
+          reveal();
+        }
+      };
+
+      document.addEventListener("astro:page-load", init);
+      init();
+    </script>
+
+    <!-- keep theme on the incoming document, and start every new page hidden -->
     <script>
       import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
 
       document.addEventListener("astro:before-swap", (e) => {
-        const { to, newDocument } = e as TransitionBeforeSwapEvent;
+        const { newDocument } = e as TransitionBeforeSwapEvent;
         (window as any).__applyTheme(newDocument.documentElement);
-        if (to.pathname === "/") {
-          newDocument.documentElement.classList.add("hero-pending");
-        }
+        newDocument.documentElement.classList.add("hero-pending");
       });
     </script>
 
@@ -219,7 +316,9 @@ const socialImage = new URL(image, siteUrl).toString();
     <Navbar />
     <Curtain />
     <main transition:animate="none" class="min-h-screen">
-      <slot />
+      <div id="page">
+        <slot />
+      </div>
     </main>
     <Footer />
   </body>
