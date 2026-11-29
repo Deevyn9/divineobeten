@@ -12,6 +12,7 @@ try {
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
+let breezeBuf: AudioBuffer | null = null;
 let unlocked = false; // flips on the first user gesture (browser rule)
 const lastAt: Record<string, number> = {};
 
@@ -29,6 +30,14 @@ const ensure = () => {
     const data = noiseBuf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  // brown noise sounds like wind, white noise sounds like hiss
+    breezeBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const wind = breezeBuf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < wind.length; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      wind[i] = last * 3.5;
+    }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 };
@@ -82,6 +91,46 @@ const noise = (
   src.stop(t + dur + 0.02);
 };
 
+// a gentle gust: slow swell, soft filtered body, a slow drift across the stereo field
+const breeze = (c: AudioContext) => {
+  const t = c.currentTime;
+  const dur = 1.5;
+
+  const src = c.createBufferSource();
+  src.buffer = breezeBuf;
+  src.loop = true;
+
+  const low = c.createBiquadFilter();
+  low.type = "lowpass";
+  low.Q.value = 0.4;
+  low.frequency.setValueAtTime(450, t);
+  low.frequency.linearRampToValueAtTime(1000, t + dur * 0.45);
+  low.frequency.linearRampToValueAtTime(550, t + dur);
+
+  const high = c.createBiquadFilter();
+  high.type = "highpass";
+  high.frequency.value = 140;
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.3, t + dur * 0.35); // slow swell
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur); // long fade
+
+  src.connect(low).connect(high).connect(g);
+
+  if (c.createStereoPanner) {
+    const pan = c.createStereoPanner();
+    pan.pan.setValueAtTime(-0.35, t);
+    pan.pan.linearRampToValueAtTime(0.35, t + dur);
+    g.connect(pan).connect(out());
+  } else {
+    g.connect(out());
+  }
+
+  src.start(t, Math.random() * 1.5); // random start so no two breezes are identical
+  src.stop(t + dur + 0.05);
+};
+
 const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   // soft low "thock" with a little air on top
   click: (c) => {
@@ -95,9 +144,8 @@ const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
     noise(c, 0.02, 4200, 1, 0.025);
   },
   // filtered noise sweep, for the curtain
-  swoosh: (c) => {
-    noise(c, 0.55, 500, 0.8, 0.12, 2400);
-  },
+    // a soft breeze for the curtain
+  swoosh: (c) => breeze(c),
 };
 
 const play = (name: SoundName) => {
