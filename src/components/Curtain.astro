@@ -6,11 +6,9 @@ const letters = "Divine Obeten".split("");
   <div class="curtain-accent"></div>
   <div class="curtain-main">
     <div id="curtain-line" class="curtain-line">
-      {
-        letters.map((ch) => (
-          <span class="cw-ch">{ch === " " ? "\u00A0" : ch}</span>
-        ))
-      }
+      {letters.map((ch) => (
+        <span class="cw-ch">{ch === " " ? "\u00A0" : ch}</span>
+      ))}
     </div>
   </div>
 </div>
@@ -26,8 +24,8 @@ const letters = "Divine Obeten".split("");
   const HOLD = 0.5; // pause on the finished name before the curtain lifts
   const EASE = "power3.inOut";
   const NAME_SHARE_DESKTOP = 0.6; // how much of the screen width the finished name fills
-const NAME_SHARE_MOBILE = 0.88;
-const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of screen height
+  const NAME_SHARE_MOBILE = 0.88;
+  const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of screen height
 
   const w = window as any;
   const setState = (state: State) => {
@@ -56,6 +54,7 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
     const html = document.documentElement;
 
     setState("revealing");
+    window.dispatchEvent(new CustomEvent("sound:play", { detail: "swoosh" }));
     window.dispatchEvent(new Event("curtain:unlock"));
     window.dispatchEvent(new Event("curtain:reveal"));
 
@@ -69,7 +68,11 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
     html.classList.remove("is-loading");
 
     await play((t) => {
-      t.to(main, { yPercent: -100, duration: 0.9, ease: EASE, overwrite: "auto" }, 0).to(
+      t.to(
+        main,
+        { yPercent: -100, duration: 0.9, ease: EASE, overwrite: "auto" },
+        0,
+      ).to(
         accent,
         { yPercent: -100, duration: 0.9, ease: EASE, overwrite: "auto" },
         0.14,
@@ -137,7 +140,7 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
       else link.addEventListener("load", load, { once: true });
     });
 
-    const sequence = (line: HTMLElement) => {
+  const sequence = (line: HTMLElement) => {
     const letters = gsap.utils.toArray<HTMLElement>(".cw-ch", line);
     const share =
       window.innerWidth >= 768 ? NAME_SHARE_DESKTOP : NAME_SHARE_MOBILE;
@@ -175,7 +178,12 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
       t.fromTo(
         el,
         { x: pos[i].x, y: pos[i].y, scale: big * 0.88, opacity: 1 },
-        { scale: big, duration: FLASH, ease: "power2.out", immediateRender: false },
+        {
+          scale: big,
+          duration: FLASH,
+          ease: "power2.out",
+          immediateRender: false,
+        },
         k * FLASH,
       );
       if (el !== n) t.set(el, { opacity: 0 }, (k + 1) * FLASH);
@@ -184,7 +192,11 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
     const moveAt = surname.length * FLASH + 0.2;
 
     // the lone n travels to its place at the end of the name
-    t.to(n, { x: 0, y: 0, scale: 1, duration: 0.95, ease: "power4.inOut" }, moveAt);
+    t.to(
+      n,
+      { x: 0, y: 0, scale: 1, duration: 0.95, ease: "power4.inOut" },
+      moveAt,
+    );
 
     // the rest of the name drops in around it, in random order
     t.set(rest, { x: 0, y: 0, scale: 1, opacity: 0 }, moveAt).fromTo(
@@ -203,7 +215,7 @@ const FLASH_HEIGHT = 0.38; // height of a lone flashing letter, as a share of sc
 
     t.call(reveal, [], moveAt + 0.7 + 0.55 + rest.length * 0.05 + HOLD);
   };
-  
+
   let started = false;
 
   const start = async () => {
