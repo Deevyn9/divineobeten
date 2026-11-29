@@ -1,0 +1,37 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  variant?: "icon" | "text";
+  class?: string;
+}
+
+const { variant = "icon", class: className = "" } = Astro.props;
+---
+
+<button
+  type="button"
+  data-sound-toggle
+  data-on="false"
+  aria-pressed="false"
+  aria-label="Toggle sound"
+  class:list={[
+    "group text-muted cursor-pointer hover:text-fg transition-colors",
+    className,
+  ]}
+>
+  {variant === "icon" ? (
+    <>
+      <Icon name="lucide:volume-x" class="size-4 group-data-[on=true]:hidden" />
+      <Icon
+        name="lucide:volume-2"
+        class="hidden size-4 group-data-[on=true]:block"
+      />
+    </>
+  ) : (
+    <>
+      <span class="group-data-[on=true]:hidden">Sound off</span>
+      <span class="hidden group-data-[on=true]:inline">Sound on</span>
+    </>
+  )}
+</button>
