@@ -13,10 +13,12 @@ import { Icon } from "astro-icon/components";
     <path
       id="bouncy-path"
       fill="#000000"
-      d="M0-0.3C0-0.3,464,156,1139,156S2278-0.3,2278-0.3V120H0V-0.3z"></path>
+      d="M0-0.3C0-0.3,464,156,1139,156S2278-0.3,2278-0.3V120H0V-0.3z"
+    ></path>
   </svg>
 
   <footer
+    id="contact"
     class="footer-body text-white border-t flex justify-center border-white/10 pb-14 px-5 xl:px-0"
   >
     <div class="w-full xl:w-6xl">
@@ -26,9 +28,7 @@ import { Icon } from "astro-icon/components";
       >
         Get in touch
       </div>
-      <div
-        class="flex gap-y-5 flex-col sm:flex-row justify-between items-start"
-      >
+      <div class="flex gap-y-5 flex-col sm:flex-row justify-between items-start">
         <div class="font-display text-3xl md:text-4xl font-black">
           <h3>Got a project in mind?</h3>
           <div class="gap-1 flex flex-col">
@@ -38,18 +38,20 @@ import { Icon } from "astro-icon/components";
               target="_blank"
               class="flex mt-2 group relative hover:text-accent items-center lg:items-end w-max cursor-pointer"
             >
-              Send a mail! <Icon
+              Send a mail!{" "}
+              <Icon
                 name="lucide:arrow-up-right"
                 class="w-8 h-8 md:w-10 md:h-10"
               />
               <span
                 id="hover-line"
                 class="absolute bottom-0 left-0 h-1 w-full group-hover:bg-accent bg-white origin-left transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.16,1)]"
-                style="transform:scaleX(0)"></span>
+                style="transform:scaleX(0)"
+              ></span>
             </a>
-            <span class="text-sm text-neutral-400 select-all"
-              >hey@divineobeten.xyz</span
-            >
+            <span class="text-sm text-neutral-400 select-all">
+              hey@divineobeten.xyz
+            </span>
           </div>
         </div>
         <div class="flex flex-col text-right md:items-end">
@@ -60,35 +62,42 @@ import { Icon } from "astro-icon/components";
             <a
               data-social="#24292e"
               class="footer-link"
-              href="https://github.com/deevyn9">Github</a
+              href="https://github.com/deevyn9"
             >
+              Github
+            </a>
             <a
               class="footer-link"
               data-social="#0B63C6"
               href="https://www.linkedin.com/in/deevyn9"
               target="_blank"
-              rel="noreferrer">LinkedIn</a
+              rel="noreferrer"
             >
+              LinkedIn
+            </a>
             <a
               class="footer-link"
               data-social="#000000"
               href="https://x.com/wyddivine"
               target="_blank"
-              rel="noreferrer">Twitter</a
+              rel="noreferrer"
             >
+              Twitter
+            </a>
             <a
               class="footer-link"
               data-social="#E1306C"
               href="https://instagram.com/ledivineobeten"
               target="_blank"
-              rel="noreferrer">Instagram</a
+              rel="noreferrer"
             >
+              Instagram
+            </a>
           </div>
-          <div
-            class="w-max mt-5 flex flex-col gap-y-5 gap-0.5 text-sm text-neutral-400 md:flex-row md:items-center md:justify-between"
-          >
+          <div class="w-max mt-5 flex flex-col gap-y-5 gap-0.5 text-sm text-neutral-400 md:flex-row md:items-center md:justify-between">
             <p id="footer-location" class="flex items-center gap-0.5">
-              <Icon name="proicons:location" width="16" height="16" /> Enugu, Nigeria
+              <Icon name="proicons:location" width="16" height="16" /> Enugu,
+              Nigeria
             </p>
           </div>
         </div>
