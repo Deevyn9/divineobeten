@@ -1,116 +1,144 @@
 ---
+import { Icon } from "astro-icon/components";
 import SoundToggle from "./SoundToggle.astro";
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/projects", label: "Works" },
-  { href: "/#about", label: "Him" },
-  { href: "/explorations", label: "Explorations" },
-];
+const isHome = Astro.url.pathname === "/";
 
-const currentPath = Astro.url.pathname;
+// "section" links scroll down the landing page (↓), "page" links open another page (↗)
+const links = [
+  { label: "Work", href: "/projects", type: "page" },
+  { label: "Him", href: "#about", type: "section" },
+  { label: "Notes", href: "/notes", type: "page" },
+  { label: "Explorations", href: "/explorations", type: "page" },
+  { label: "Contact", href: "#contact", type: "section" },
+] as const;
 ---
 
 <header
   id="site-header"
-  class="fixed top-0 left-0 z-50 w-full bg-bg transition-transform duration-300 ease-in-out"
+  class="fixed top-0 left-0 z-50 w-full bg-bg/80 backdrop-blur-md transition-transform duration-300 ease-in-out"
 >
   <div class="relative">
     <nav
       data-hero-nav
-      class="relative z-30 bg-bg mx-auto flex w-full xl:w-6xl items-center justify-between px-5 xl:px-0 py-4"
+      aria-label="Primary"
+      class="relative z-30 mx-auto grid w-full grid-cols-[1fr_auto_1fr] items-center px-5 py-4 xl:w-6xl xl:px-0"
     >
+      <!-- left: home link. hidden on the landing page at desktop, where the hero has your name -->
       <a
-        class="text-lg outline-none md:text-2xl font-display font-semibold tracking-normal text-fg capitalize"
         href="/"
+        aria-label="Divine Obeten, home"
+        class:list={[
+          "col-start-1 justify-self-start font-display text-lg font-semibold capitalize text-fg outline-none md:text-2xl",
+          isHome && "md:invisible",
+        ]}
       >
         o<span class="italic -ml-0.75 mr-px">b</span>eten.
       </a>
 
-      <div class="hidden items-center gap-5 md:flex font-display text-sm">
-        {links.map((link) => {
-          const isActive = currentPath === link.href;
-          return (
-            <a
-              class={`nav-link relative flex items-center gap-1 outline-none transition-all duration-200 ${isActive ? "font-bold text-fg" : "font-light text-muted"}`}
-              href={link.href}
+      <!-- center: text links, landing page only -->
+      {isHome && (
+        <ul class="col-start-2 hidden items-center gap-8 font-display text-sm md:flex">
+          {links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                data-label={link.label}
+                class="nav-link relative inline-block text-center text-muted outline-none hover:text-fg focus-visible:text-fg"
+              >
+                {link.label}
+                <span
+                  class="nav-arrow"
+                  data-type={link.type}
+                  aria-hidden="true"
+                >
+                  <Icon
+                    name={
+                      link.type === "page"
+                        ? "lucide:arrow-up-right"
+                        : "lucide:arrow-down"
+                    }
+                    class="size-3.5"
+                  />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <!-- right: toggles on desktop, menu button on mobile -->
+      <div class="col-start-3 flex items-center gap-4 justify-self-end">
+        <div class="hidden items-center gap-4 md:flex">
+          <button
+            type="button"
+            aria-label="Toggle theme"
+            class="theme-toggle cursor-pointer text-muted transition-colors hover:text-fg"
+          >
+            <svg
+              class="size-4 dark:hidden"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
-              <span class="nav-arrow inline-block translate-x-0 opacity-0 transition-all duration-200 ease-out">
-                ↗
-              </span>
-              {link.label}
-            </a>
-          );
-        })}
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+            </svg>
+            <svg
+              class="hidden size-4 dark:block"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+            </svg>
+          </button>
+
+          <SoundToggle />
+        </div>
 
         <button
-          type="button"
-          aria-label="Toggle theme"
-          class="theme-toggle cursor-pointer text-muted hover:text-fg transition-colors"
+          id="menu-btn"
+          class="grid grid-cols-3 gap-0.5 p-1 md:hidden"
+          aria-label="Toggle menu"
         >
-          <svg
-            class="size-4 dark:hidden"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-          </svg>
-          <svg
-            class="hidden size-4 dark:block"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
-          </svg>
+          {Array.from({ length: 9 }).map((_, i) => (
+            <span
+              data-dot={i}
+              class="block h-1 w-1 rounded-full bg-fg transition-colors duration-200"
+            />
+          ))}
         </button>
-
-        <SoundToggle />
       </div>
-
-      <button
-        id="menu-btn"
-        class="md:hidden grid grid-cols-3 gap-0.5 p-1"
-        aria-label="Toggle menu"
-      >
-        {Array.from({ length: 9 }).map((_, i) => (
-          <span
-            data-dot={i}
-            class="block w-1 h-1 rounded-full bg-fg transition-colors duration-200"
-          />
-        ))}
-      </button>
     </nav>
 
     <div
       id="mobile-menu"
-      class="md:hidden z-20 flex flex-col px-5 pb-6 gap-5 font-display text-sm bg-bg absolute w-full transition-transform duration-300 ease-in-out"
+      class="absolute z-20 flex w-full flex-col gap-5 bg-bg px-5 pb-6 font-display text-sm transition-transform duration-300 ease-in-out md:hidden"
       style="transform: translateY(-150%)"
     >
-      {links.map((link) => {
-        const isActive = currentPath === link.href;
-        return (
-          <a
-            class={`${isActive ? "font-bold text-fg" : "font-light text-muted"}`}
-            href={link.href}
-          >
+      {isHome ? (
+        links.map((link) => (
+          <a class="font-light text-muted" href={link.href}>
             {link.label}
           </a>
-        );
-      })}
+        ))
+      ) : (
+        <a class="font-light text-muted" href="/">
+          Home
+        </a>
+      )}
 
       <button
         type="button"
         aria-label="Toggle theme"
-        class="theme-toggle flex items-center gap-2 text-left font-light text-muted hover:text-fg transition-colors"
+        class="theme-toggle flex items-center gap-2 text-left font-light text-muted transition-colors hover:text-fg"
       >
         <span class="dark:hidden">Dark mode</span>
         <span class="hidden dark:inline">Light mode</span>
@@ -123,120 +151,193 @@ const currentPath = Astro.url.pathname;
 
 <div
   id="menu-backdrop"
-  class="fixed inset-0 z-40 backdrop-blur-[7px] bg-black/10 dark:bg-black/40 opacity-0 pointer-events-none transition-opacity duration-300"
+  class="pointer-events-none fixed inset-0 z-40 bg-black/10 opacity-0 backdrop-blur-[7px] transition-opacity duration-300 dark:bg-black/40"
 ></div>
 
+<style is:global>
+  /* anchor targets sit clear of the fixed header */
+  #work,
+  #about,
+  #contact {
+    scroll-margin-top: 5rem;
+  }
+
+  .nav-link {
+    font-weight: 400;
+    transition:
+      color 0.2s ease,
+      font-weight 0.2s ease;
+  }
+
+  /* reserve the bold width so neighbouring links never shift on hover */
+  .nav-link::after {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 650;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    font-weight: 650;
+  }
+
+  /* the arrow sits to the right of the label and never takes up layout space */
+  .nav-arrow {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    margin-left: 0.3rem;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(
+      -3px,
+      calc(-50% + 3px)
+    ); /* up-right arrow slides in from below-left */
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav-arrow[data-type="section"] {
+    transform: translate(
+      0,
+      calc(-50% - 4px)
+    ); /* down arrow drops in from above */
+  }
+  .nav-link:hover .nav-arrow,
+  .nav-link:focus-visible .nav-arrow {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+</style>
+
 <script>
-  document.addEventListener("astro:page-load", () => {
-    // --- scroll hide/show ---
-    const header = document.getElementById("site-header");
-    let lastScrollY = window.scrollY;
-    let ticking = false;
-    let isOpen = false;
+  let isOpen = false;
+  let savedScrollY = 0;
+  let lastScrollY = window.scrollY;
+  let ticking = false;
 
-    window.addEventListener("scroll", () => {
-      if (ticking || isOpen) return;
-      window.requestAnimationFrame(() => {
-        const currentScrollY = window.scrollY;
+  const greyDots = new Set([1, 3, 5, 7]);
+  const el = (id: string) => document.getElementById(id);
 
-        if (currentScrollY <= 0) {
-          // at the very top, always show
-          header?.style.setProperty("transform", "translateY(0)");
-        } else if (currentScrollY > lastScrollY) {
-          // scrolling down — hide
-          header?.style.setProperty("transform", "translateY(-100%)");
-        } else {
-          // scrolling up — show
-          header?.style.setProperty("transform", "translateY(0)");
-        }
-
-        lastScrollY = currentScrollY;
-        ticking = false;
-      });
-
-      ticking = true;
+  // ---- scroll: hide on the way down, show on the way up ----
+  window.addEventListener("scroll", () => {
+    if (ticking || isOpen) return;
+    ticking = true;
+    window.requestAnimationFrame(() => {
+      const header = el("site-header");
+      const y = window.scrollY;
+      if (header) {
+        const hide = y > 0 && y > lastScrollY;
+        header.style.setProperty(
+          "transform",
+          hide ? "translateY(-100%)" : "translateY(0)",
+        );
+      }
+      lastScrollY = y;
+      ticking = false;
     });
+  });
 
-    // --- arrow hover effect ---
-    const navLinks = document.querySelectorAll(".nav-link");
-
-    navLinks.forEach((link) => {
-      const arrow = link.querySelector(".nav-arrow") as HTMLElement;
-
-      link.addEventListener("mouseenter", () => {
-        if (!arrow) return;
-        arrow.style.opacity = "1";
-        arrow.style.transform = "translateX(0px)";
+  // ---- mobile menu ----
+  const paintDots = (open: boolean) => {
+    el("menu-btn")
+      ?.querySelectorAll<HTMLElement>("[data-dot]")
+      .forEach((dot, i) => {
+        dot.style.backgroundColor =
+          open && greyDots.has(i) ? "var(--muted)" : "var(--fg)";
       });
+  };
 
-      link.addEventListener("mouseleave", () => {
-        if (!arrow) return;
-        arrow.style.opacity = "0";
-        arrow.style.transform = "translateX(-6px)";
-      });
-    });
+  const openMenu = () => {
+    const menu = el("mobile-menu");
+    const backdrop = el("menu-backdrop");
+    isOpen = true;
+    savedScrollY = window.scrollY;
+    el("site-header")?.style.setProperty("transform", "translateY(0)");
+    if (menu) menu.style.transform = "translateY(0)";
+    if (backdrop) {
+      backdrop.style.opacity = "1";
+      backdrop.style.pointerEvents = "auto";
+    }
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${savedScrollY}px`;
+    document.body.style.width = "100%";
+    paintDots(true);
+  };
 
-    // --- theme toggle ---
-    document.querySelectorAll(".theme-toggle").forEach((btn) => {
-      btn.addEventListener("click", () => {
+  const closeMenu = () => {
+    const menu = el("mobile-menu");
+    const backdrop = el("menu-backdrop");
+    isOpen = false;
+    if (menu) menu.style.transform = "translateY(-150%)";
+    if (backdrop) {
+      backdrop.style.opacity = "0";
+      backdrop.style.pointerEvents = "none";
+    }
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.width = "";
+    window.scrollTo(0, savedScrollY);
+    paintDots(false);
+  };
+
+  // one delegated listener (capture phase), so nothing needs re-binding after a page transition
+  document.addEventListener(
+    "click",
+    (e) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+
+      if (t.closest(".theme-toggle")) {
         const next = !document.documentElement.classList.contains("dark");
         document.documentElement.classList.toggle("dark", next);
         try {
           localStorage.setItem("theme", next ? "dark" : "light");
         } catch {}
-      });
-    });
-
-    // --- mobile menu ---
-    const btn = document.getElementById("menu-btn");
-    const menu = document.getElementById("mobile-menu");
-    const backdrop = document.getElementById("menu-backdrop");
-    const dots = btn?.querySelectorAll("[data-dot]");
-
-    const greyDots = new Set([1, 3, 5, 7]);
-
-    let savedScrollY = 0;
-
-    const openMenu = () => {
-      isOpen = true;
-      savedScrollY = window.scrollY;
-      header?.style.setProperty("transform", "translateY(0)");
-      if (menu) menu.style.transform = "translateY(0)";
-      if (backdrop) {
-        backdrop.style.opacity = "1";
-        backdrop.style.pointerEvents = "auto";
+        return;
       }
-      document.body.style.position = "fixed";
-      document.body.style.top = `-${savedScrollY}px`;
-      document.body.style.width = "100%";
-      dots?.forEach((dot, i) => {
-        (dot as HTMLElement).style.backgroundColor = greyDots.has(i)
-          ? "var(--muted)"
-          : "var(--fg)";
-      });
-    };
 
-    const closeMenu = () => {
-      isOpen = false;
-      if (menu) menu.style.transform = "translateY(-150%)";
-      if (backdrop) {
-        backdrop.style.opacity = "0";
-        backdrop.style.pointerEvents = "none";
+      if (t.closest("#menu-btn")) {
+        if (isOpen) closeMenu();
+        else openMenu();
+        return;
       }
-      document.body.style.position = "";
-      document.body.style.top = "";
-      document.body.style.width = "";
-      window.scrollTo(0, savedScrollY);
-      dots?.forEach((dot) => {
-        (dot as HTMLElement).style.backgroundColor = "var(--fg)";
-      });
-    };
 
-    btn?.addEventListener("click", () => (isOpen ? closeMenu() : openMenu()));
-    backdrop?.addEventListener("click", closeMenu);
-    const mobileLinks = menu?.querySelectorAll("a");
-    mobileLinks?.forEach((link) => {
-      link.addEventListener("click", closeMenu);
-    });
+      if (t.closest("#menu-backdrop")) {
+        closeMenu();
+        return;
+      }
+
+      const link = t.closest<HTMLAnchorElement>("#mobile-menu a");
+      if (!link) return;
+      const href = link.getAttribute("href") ?? "";
+
+      if (href.startsWith("#")) {
+        // unlock the page first, then scroll, and keep the layout's own anchor handler from racing us
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu();
+        const target = document.querySelector(href);
+        requestAnimationFrame(() =>
+          target?.scrollIntoView({ behavior: "smooth" }),
+        );
+      } else {
+        closeMenu();
+      }
+    },
+    true,
+  );
+
+  document.addEventListener("astro:page-load", () => {
+    isOpen = false;
+    lastScrollY = window.scrollY;
   });
 </script>
