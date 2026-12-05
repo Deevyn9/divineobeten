@@ -2,6 +2,7 @@
 import FeaturedExplorations from "../components/FeaturedExplorations.astro";
 import FeaturedProjects from "../components/FeaturedProjects.astro";
 import Layout from "../layouts/Layout.astro";
+import TimeDiff from "../components/TimeDiff.astro";
 ---
 
 <Layout
@@ -9,14 +10,13 @@ import Layout from "../layouts/Layout.astro";
   description="Frontend Engineer"
   image="/images/linkimg.webp"
 >
-  <main class="min-h-screen text-fg dot-grid">
+  <main class="min-h-screen text-fg">
     <div class="mx-auto w-full xl:w-6xl px-5 xl:px-0">
       <!-- hero section -->
       <section class="relative overflow-hidden lg:pb-10 pt-24 md:pt-20 lg:pt-32 flex flex-col">
-        <p data-hero class="text-xs text-muted font-display mb-2 sm:mb-0">
-          Enugu, Nigeria —{" "}
-          <span id="local-time" class="text-fg font-semibold text-base"></span>
-        </p>
+        <div data-hero class="mt-5">
+          <TimeDiff variant="inline" />
+        </div>
         <h3
           data-hero
           class="text-xl md:text-3xl max-w-[90%] sm:max-w-175 font-normal"
