@@ -53,45 +53,50 @@ const links = [
         */}
 
       {/* mobile: a 3 + 2 grid, second row centered. desktop: one centered row */}
-      <ul class="grid grid-cols-6 gap-y-3 font-display text-sm md:col-start-2 md:flex md:items-center md:gap-8">
+      <ul class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 font-display text-sm md:col-start-2 md:flex-nowrap md:gap-8">
         {links.map((link, i) => (
-          <li class:list={["col-span-2 text-center", i === 3 && "col-start-2"]}>
-            {link.locked ? (
-              <span
-                class="nav-link nav-locked relative inline-block cursor-not-allowed text-center outline-none"
-                data-label={link.label}
-                aria-disabled="true"
-                title="Coming soon"
-              >
-                <span class="nav-text">{link.label}</span>
-                <span class="nav-lock" aria-hidden="true">
-                  <Icon name="lucide:lock" class="size-3" />
-                </span>
-              </span>
-            ) : (
-              <a
-                href={link.href}
-                data-label={link.label}
-                class="nav-link relative inline-block text-center outline-none"
-              >
-                {link.label}
+          <Fragment>
+            <li class="text-center">
+              {link.locked ? (
                 <span
-                  class="nav-arrow"
-                  data-type={link.type}
-                  aria-hidden="true"
+                  class="nav-link nav-locked relative inline-block cursor-not-allowed text-center outline-none"
+                  data-label={link.label}
+                  aria-disabled="true"
+                  title="Coming soon"
                 >
-                  <Icon
-                    name={
-                      link.type === "page"
-                        ? "lucide:arrow-up-right"
-                        : "lucide:arrow-down"
-                    }
-                    class="size-3.5"
-                  />
+                  <span class="nav-text">{link.label}</span>
+                  <span class="nav-lock" aria-hidden="true">
+                    <Icon name="lucide:lock" class="size-3" />
+                  </span>
                 </span>
-              </a>
+              ) : (
+                <a
+                  href={link.href}
+                  data-label={link.label}
+                  class="nav-link relative inline-block text-center outline-none"
+                >
+                  {link.label}
+                  <span
+                    class="nav-arrow"
+                    data-type={link.type}
+                    aria-hidden="true"
+                  >
+                    <Icon
+                      name={
+                        link.type === "page"
+                          ? "lucide:arrow-up-right"
+                          : "lucide:arrow-down"
+                      }
+                      class="size-3.5"
+                    />
+                  </span>
+                </a>
+              )}
+            </li>
+            {i === 2 && (
+              <li aria-hidden="true" class="h-0 basis-full md:hidden"></li>
             )}
-          </li>
+          </Fragment>
         ))}
       </ul>
     </nav>
