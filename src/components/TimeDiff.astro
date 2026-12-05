@@ -1,0 +1,212 @@
+---
+interface Props {
+  variant?: "block" | "inline";
+  place?: string;
+  tz?: string;
+  abbr?: string;
+  workStart?: number;
+  workEnd?: number;
+  class?: string;
+}
+
+const {
+  variant = "block",
+  place = "Enugu, Nigeria",
+  tz = "Africa/Lagos",
+  abbr = "WAT",
+  workStart = 9,
+  workEnd = 17,
+  class: className = "",
+} = Astro.props;
+---
+
+<div
+  data-timediff
+  data-variant={variant}
+  data-tz={tz}
+  data-abbr={abbr}
+  data-ws={workStart}
+  data-we={workEnd}
+  class:list={[className]}
+>
+  {variant === "inline" ? (
+    <p class="font-mono text-xs text-muted">
+      {place.split(",")[0]} <span aria-hidden="true">·</span>{" "}
+      <span data-td="my-time" />
+      <span data-td="diff-short" />
+    </p>
+  ) : (
+    <div class="text-sm leading-snug md:text-base">
+      <p class="font-display text-lg font-semibold text-fg md:text-xl">
+        {place}
+      </p>
+      <p class="text-fg" data-td="my-time-long">
+        &nbsp;
+      </p>
+      <p class="mt-3 max-w-sm text-muted" data-td="overlap" hidden />
+      <div class="mt-3" data-td="visitor" hidden>
+        <p
+          class="font-display text-lg font-semibold text-fg md:text-xl"
+          data-td="visitor-place"
+        />
+        <p class="text-fg" data-td="visitor-time" />
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  const cache = new Map<string, Intl.DateTimeFormat>();
+  const fmt = (key: string, tz: string, opts: Intl.DateTimeFormatOptions) => {
+    const k = `${key}|${tz}`;
+    let f = cache.get(k);
+    if (!f) {
+      f = new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts });
+      cache.set(k, f);
+    }
+    return f;
+  };
+
+  // minutes east of UTC for a timezone right now
+  const offsetMin = (tz: string, d: Date) => {
+    const parts = fmt("off", tz, { timeZoneName: "longOffset" }).formatToParts(
+      d,
+    );
+    const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+    const m = name.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (!m) return 0;
+    return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+  };
+
+  const gmtLabel = (min: number) => {
+    const a = Math.abs(min);
+    const h = String(Math.floor(a / 60)).padStart(2, "0");
+    const m = a % 60;
+    return `GMT ${min < 0 ? "-" : "+"}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
+  };
+
+  // "02:28 AM Thursday, Nov 27 (GMT -04)"
+  const timeText = (tz: string, d: Date) =>
+    `${fmt("t", tz, { hour: "2-digit", minute: "2-digit", hour12: true }).format(d)} ${fmt("d", tz, { weekday: "long", month: "short", day: "numeric" }).format(d)} (${gmtLabel(offsetMin(tz, d))})`;
+
+  const trim = (n: number) =>
+    Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
+  const hoursText = (h: number) => `${trim(h)} hour${h === 1 ? "" : "s"}`;
+
+  const fmtHour = (h: number) => {
+    const hh = Math.floor(h);
+    const mm = Math.round((h - hh) * 60);
+    const ap = hh >= 12 ? "pm" : "am";
+    const h12 = hh % 12 || 12;
+    return mm ? `${h12}:${String(mm).padStart(2, "0")} ${ap}` : `${h12} ${ap}`;
+  };
+
+  // my workday (ws-we) as it falls on the visitor's clock, against their own ws-we
+  const overlap = (diffMin: number, ws: number, we: number) => {
+    const d = diffMin / 60;
+    const start = Math.max(ws, ws + d);
+    const end = Math.min(we, we + d);
+    return { hours: Math.max(0, end - start), start, end };
+  };
+
+  const visitorZone = () => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  };
+
+  // country name comes from a small package, loaded once the page is idle
+  let country: string | null | undefined;
+  const loadCountry = (tz: string) => {
+    if (country !== undefined || !tz) return;
+    country = null;
+    const run = async () => {
+      try {
+        const mod: any = await import("countries-and-timezones");
+        const getFor =
+          mod.getCountryForTimezone ?? mod.default?.getCountryForTimezone;
+        country = getFor?.(tz)?.name ?? null;
+      } catch {}
+      render();
+    };
+    if ("requestIdleCallback" in window)
+      (window as any).requestIdleCallback(run);
+    else setTimeout(run, 1500);
+  };
+
+  const visitorPlace = (tz: string) => {
+    const city = (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+    return country ? `${city}, ${country}` : city;
+  };
+
+  function render() {
+    const now = new Date();
+    const vtz = visitorZone();
+
+    document
+      .querySelectorAll<HTMLElement>("[data-timediff]")
+      .forEach((root) => {
+        const tz = root.dataset.tz || "Africa/Lagos";
+        const abbr = root.dataset.abbr || "";
+        const ws = Number(root.dataset.ws || 9);
+        const we = Number(root.dataset.we || 17);
+
+        const node = (key: string) =>
+          root.querySelector<HTMLElement>(`[data-td="${key}"]`);
+        const set = (key: string, text: string) => {
+          const n = node(key);
+          if (n && n.textContent !== text) n.textContent = text;
+        };
+        const show = (key: string, on: boolean) => {
+          const n = node(key);
+          if (n) n.hidden = !on;
+        };
+
+        const diff = vtz ? offsetMin(vtz, now) - offsetMin(tz, now) : null; // minutes, visitor minus me
+        const o = diff === null ? null : overlap(diff, ws, we);
+        const hrs = diff === null ? 0 : Math.abs(diff) / 60;
+
+        if (root.dataset.variant === "inline") {
+          set(
+            "my-time",
+            `${fmt("hms", tz, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(now)}${abbr ? " " + abbr : ""}`,
+          );
+          let extra = "";
+          if (diff === 0) extra = " · same time as you";
+          else if (diff !== null) {
+            extra = ` · ${trim(hrs)}h ${diff > 0 ? "behind" : "ahead of"} you`;
+            if (o && o.hours > 0) extra += ` · ${trim(o.hours)}h overlap`;
+          }
+          set("diff-short", extra);
+          return;
+        }
+
+        set("my-time-long", timeText(tz, now));
+        show("overlap", diff !== null);
+        show("visitor", diff !== null && diff !== 0);
+        if (diff === null || !o) return;
+
+        if (diff === 0) {
+          set("overlap", "We're in the same time zone.");
+          return;
+        }
+
+        const lead = `You're ${hoursText(hrs)} ${diff > 0 ? "ahead of" : "behind"} me.`;
+        const tail =
+          o.hours > 0
+            ? ` Our workdays overlap ${hoursText(o.hours)} (${fmtHour(o.start)} – ${fmtHour(o.end)} your time).`
+            : ` No overlap in a ${fmtHour(ws)} – ${fmtHour(we)} workday.`;
+        set("overlap", lead + tail);
+        set("visitor-place", visitorPlace(vtz));
+        set("visitor-time", timeText(vtz, now));
+      });
+
+    loadCountry(vtz);
+  }
+
+  window.setInterval(render, 1000);
+  document.addEventListener("astro:page-load", render);
+  render();
+</script>
