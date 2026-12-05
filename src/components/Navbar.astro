@@ -1,50 +1,78 @@
 ---
 import { Icon } from "astro-icon/components";
 import SoundToggle from "./SoundToggle.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 
 const isHome = Astro.url.pathname === "/";
 
-// "section" links scroll down the landing page (↓), "page" links open another page (↗)
+// "section" links scroll down the landing page (↓), "page" links open another page (↗).
+// locked: true shows a padlock, drops the href and strikes the label on hover.
+// set it to false once the page exists and the link switches back on.
 const links = [
-  { label: "Work", href: "/projects", type: "page" },
-  { label: "Him", href: "#about", type: "section" },
-  { label: "Notes", href: "/notes", type: "page" },
-  { label: "Explorations", href: "/explorations", type: "page" },
-  { label: "Contact", href: "#contact", type: "section" },
+  { label: "Work", href: "/projects", type: "page", locked: false },
+  { label: "Him", href: "#about", type: "section", locked: false },
+  { label: "Notes", href: "/notes", type: "page", locked: true },
+  { label: "Explorations", href: "/explorations", type: "page", locked: false },
+  { label: "Contact", href: "#contact", type: "section", locked: false },
 ] as const;
 ---
 
-<header
-  id="site-header"
-  class="fixed top-0 left-0 z-50 w-full bg-bg/80 backdrop-blur-md transition-transform duration-300 ease-in-out"
->
-  <div class="relative">
+{/* theme + sound: fixed to the bottom corners of the screen, on every page.
+    the difference blend keeps them readable over light sections and the black footer.
+    option B (toggles on either side of the nav) is commented out inside the nav below. */}
+<div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex items-center justify-between px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white mix-blend-difference md:px-6 md:pb-4 [&_button]:pointer-events-auto [&_button]:p-2 [&_button]:text-white! [&_button]:opacity-70 [&_button]:transition-opacity [&_button:hover]:opacity-100">
+  <ThemeToggle />
+  <SoundToggle />
+</div>
+
+{isHome && (
+  <header id="site-header" class="fixed inset-x-0 top-0 z-50">
     <nav
       data-hero-nav
       aria-label="Primary"
-      class="relative z-30 mx-auto grid w-full grid-cols-[1fr_auto_1fr] items-center px-5 py-4 xl:w-6xl xl:px-0"
+      class="mx-auto w-full px-5 py-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center xl:w-6xl xl:px-0"
     >
-      <!-- left: home link. hidden on the landing page at desktop, where the hero has your name -->
-      <a
-        href="/"
-        aria-label="Divine Obeten, home"
-        class:list={[
-          "col-start-1 justify-self-start font-display text-lg font-semibold capitalize text-fg outline-none md:text-2xl",
-          isHome && "md:invisible",
-        ]}
-      >
-        o<span class="italic -ml-0.75 mr-px">b</span>eten.
-      </a>
+      {/* logo, removed for now. to bring it back, delete the comment markers around it
+        <a
+          href="/"
+          aria-label="Divine Obeten, home"
+          class="font-display text-lg font-semibold capitalize text-fg outline-none md:text-2xl"
+        >
+          o<span class="italic -ml-0.75 mr-px">b</span>eten.
+        </a>
+        */}
 
-      <!-- center: text links, landing page only -->
-      {isHome && (
-        <ul class="col-start-2 hidden items-center gap-8 font-display text-sm md:flex">
-          {links.map((link) => (
-            <li>
+      {/* option B: theme and sound on either side of the nav (desktop only).
+            to use it, delete the corner controls at the top of this file and uncomment this.
+        <div class="hidden md:col-start-1 md:flex md:items-center">
+          <ThemeToggle />
+        </div>
+        <div class="hidden md:col-start-3 md:flex md:items-center md:justify-self-end">
+          <SoundToggle />
+        </div>
+        */}
+
+      {/* mobile: a 3 + 2 grid, second row centered. desktop: one centered row */}
+      <ul class="grid grid-cols-6 gap-y-3 font-display text-sm md:col-start-2 md:flex md:items-center md:gap-8">
+        {links.map((link, i) => (
+          <li class:list={["col-span-2 text-center", i === 3 && "col-start-2"]}>
+            {link.locked ? (
+              <span
+                class="nav-link nav-locked relative inline-block cursor-not-allowed text-center outline-none"
+                data-label={link.label}
+                aria-disabled="true"
+                title="Coming soon"
+              >
+                <span class="nav-text">{link.label}</span>
+                <span class="nav-lock" aria-hidden="true">
+                  <Icon name="lucide:lock" class="size-3" />
+                </span>
+              </span>
+            ) : (
               <a
                 href={link.href}
                 data-label={link.label}
-                class="nav-link relative inline-block text-center text-muted outline-none hover:text-fg focus-visible:text-fg"
+                class="nav-link relative inline-block text-center outline-none"
               >
                 {link.label}
                 <span
@@ -62,107 +90,60 @@ const links = [
                   />
                 </span>
               </a>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <!-- right: toggles on desktop, menu button on mobile -->
-      <div class="col-start-3 flex items-center gap-4 justify-self-end">
-        <div class="hidden items-center gap-4 md:flex">
-          <button
-            type="button"
-            aria-label="Toggle theme"
-            class="theme-toggle cursor-pointer text-muted transition-colors hover:text-fg"
-          >
-            <svg
-              class="size-4 dark:hidden"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-            </svg>
-            <svg
-              class="hidden size-4 dark:block"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
-            </svg>
-          </button>
-
-          <SoundToggle />
-        </div>
-
-        <button
-          id="menu-btn"
-          class="grid grid-cols-3 gap-0.5 p-1 md:hidden"
-          aria-label="Toggle menu"
-        >
-          {Array.from({ length: 9 }).map((_, i) => (
-            <span
-              data-dot={i}
-              class="block h-1 w-1 rounded-full bg-fg transition-colors duration-200"
-            />
-          ))}
-        </button>
-      </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </nav>
+  </header>
+)}
 
-    <div
-      id="mobile-menu"
-      class="absolute z-20 flex w-full flex-col gap-5 bg-bg px-5 pb-6 font-display text-sm transition-transform duration-300 ease-in-out md:hidden"
-      style="transform: translateY(-150%)"
-    >
-      {isHome ? (
-        links.map((link) => (
-          <a class="font-light text-muted" href={link.href}>
-            {link.label}
-          </a>
-        ))
-      ) : (
-        <a class="font-light text-muted" href="/">
-          Home
-        </a>
-      )}
+{/* old mobile menu (hamburger, dropdown, backdrop), commented out. the script for it is in your previous Navbar in git.
+<button id="menu-btn" class="grid grid-cols-3 gap-0.5 p-1 md:hidden" aria-label="Toggle menu">
+  {Array.from({ length: 9 }).map((_, i) => (
+    <span data-dot={i} class="block h-1 w-1 rounded-full bg-fg transition-colors duration-200" />
+  ))}
+</button>
 
-      <button
-        type="button"
-        aria-label="Toggle theme"
-        class="theme-toggle flex items-center gap-2 text-left font-light text-muted transition-colors hover:text-fg"
-      >
-        <span class="dark:hidden">Dark mode</span>
-        <span class="hidden dark:inline">Light mode</span>
-      </button>
-
-      <SoundToggle variant="text" class="text-left font-light" />
-    </div>
-  </div>
-</header>
+<div
+  id="mobile-menu"
+  class="absolute z-20 flex w-full flex-col gap-5 bg-bg px-5 pb-6 font-display text-sm transition-transform duration-300 ease-in-out md:hidden"
+  style="transform: translateY(-150%)"
+>
+  ...links, theme toggle and sound toggle lived here
+</div>
 
 <div
   id="menu-backdrop"
   class="pointer-events-none fixed inset-0 z-40 bg-black/10 opacity-0 backdrop-blur-[7px] transition-opacity duration-300 dark:bg-black/40"
 ></div>
+*/}
 
 <style is:global>
   /* anchor targets sit clear of the fixed header */
-  #work,
   #about,
   #contact {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 6rem;
+  }
+
+  /* the nav wears the background of the section it is over (set from the script) */
+  #site-header {
+    background-color: var(--nav-bg, var(--bg));
+    transition:
+      transform 0.3s ease-in-out,
+      background-color 0.3s ease;
+  }
+  #site-header[data-tone="dark"] {
+    --nav-fg: #f5f5f5;
+    --nav-muted: #a3a3a3;
+  }
+  #site-header[data-tone="light"] {
+    --nav-fg: #0c0c0c;
+    --nav-muted: #6f6f6f;
   }
 
   .nav-link {
+    color: var(--nav-muted, var(--muted));
     font-weight: 400;
     transition:
       color 0.2s ease,
@@ -184,6 +165,7 @@ const links = [
 
   .nav-link:hover,
   .nav-link:focus-visible {
+    color: var(--nav-fg, var(--fg));
     font-weight: 650;
   }
 
@@ -216,20 +198,76 @@ const links = [
     opacity: 1;
     transform: translate(0, -50%);
   }
+
+  /* locked link: padlock always visible, label gets struck through on hover, no weight change */
+  .nav-lock {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    margin-left: 0.3rem;
+    display: grid;
+    place-items: center;
+    opacity: 0.7;
+    transform: translateY(-50%);
+  }
+  .nav-link.nav-locked:hover {
+    color: var(--nav-muted, var(--muted));
+    font-weight: 400;
+  }
+  .nav-locked:hover .nav-text {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
 </style>
 
 <script>
-  let isOpen = false;
-  let savedScrollY = 0;
   let lastScrollY = window.scrollY;
   let ticking = false;
 
-  const greyDots = new Set([1, 3, 5, 7]);
   const el = (id: string) => document.getElementById(id);
+
+  // ---- nav takes the background of whatever section is behind it ----
+  const probe = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true });
+
+  // turns any css colour (rgb, color-mix, oklab...) into plain rgba
+  const readColor = (css: string) => {
+    if (!probe) return null;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = "#000";
+    probe.fillStyle = css;
+    probe.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+    return { r, g, b, a: a / 255 };
+  };
+
+  const syncNavTone = () => {
+    const header = el("site-header");
+    if (!header || !probe) return;
+
+    const x = Math.round(window.innerWidth / 2);
+    const y = Math.max(1, Math.round(header.offsetHeight / 2));
+
+    for (const node of document.elementsFromPoint(x, y)) {
+      if (header.contains(node) || node.closest("#curtain")) continue;
+      const css = getComputedStyle(node).backgroundColor;
+      const c = readColor(css);
+      if (!c || c.a < 0.5) continue; // transparent, keep looking at what is behind it
+
+      header.style.setProperty("--nav-bg", css);
+      const luminance = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+      header.dataset.tone = luminance < 0.5 ? "dark" : "light";
+      return;
+    }
+
+    header.style.removeProperty("--nav-bg");
+    delete header.dataset.tone;
+  };
 
   // ---- scroll: hide on the way down, show on the way up ----
   window.addEventListener("scroll", () => {
-    if (ticking || isOpen) return;
+    if (ticking) return;
     ticking = true;
     window.requestAnimationFrame(() => {
       const header = el("site-header");
@@ -242,102 +280,27 @@ const links = [
         );
       }
       lastScrollY = y;
+      syncNavTone();
       ticking = false;
     });
   });
 
-  // ---- mobile menu ----
-  const paintDots = (open: boolean) => {
-    el("menu-btn")
-      ?.querySelectorAll<HTMLElement>("[data-dot]")
-      .forEach((dot, i) => {
-        dot.style.backgroundColor =
-          open && greyDots.has(i) ? "var(--muted)" : "var(--fg)";
-      });
-  };
+  window.addEventListener("resize", syncNavTone);
 
-  const openMenu = () => {
-    const menu = el("mobile-menu");
-    const backdrop = el("menu-backdrop");
-    isOpen = true;
-    savedScrollY = window.scrollY;
-    el("site-header")?.style.setProperty("transform", "translateY(0)");
-    if (menu) menu.style.transform = "translateY(0)";
-    if (backdrop) {
-      backdrop.style.opacity = "1";
-      backdrop.style.pointerEvents = "auto";
-    }
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${savedScrollY}px`;
-    document.body.style.width = "100%";
-    paintDots(true);
-  };
-
-  const closeMenu = () => {
-    const menu = el("mobile-menu");
-    const backdrop = el("menu-backdrop");
-    isOpen = false;
-    if (menu) menu.style.transform = "translateY(-150%)";
-    if (backdrop) {
-      backdrop.style.opacity = "0";
-      backdrop.style.pointerEvents = "none";
-    }
-    document.body.style.position = "";
-    document.body.style.top = "";
-    document.body.style.width = "";
-    window.scrollTo(0, savedScrollY);
-    paintDots(false);
-  };
-
-  // one delegated listener (capture phase), so nothing needs re-binding after a page transition
-  document.addEventListener(
-    "click",
-    (e) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-
-      if (t.closest(".theme-toggle")) {
-        const next = !document.documentElement.classList.contains("dark");
-        document.documentElement.classList.toggle("dark", next);
-        try {
-          localStorage.setItem("theme", next ? "dark" : "light");
-        } catch {}
-        return;
-      }
-
-      if (t.closest("#menu-btn")) {
-        if (isOpen) closeMenu();
-        else openMenu();
-        return;
-      }
-
-      if (t.closest("#menu-backdrop")) {
-        closeMenu();
-        return;
-      }
-
-      const link = t.closest<HTMLAnchorElement>("#mobile-menu a");
-      if (!link) return;
-      const href = link.getAttribute("href") ?? "";
-
-      if (href.startsWith("#")) {
-        // unlock the page first, then scroll, and keep the layout's own anchor handler from racing us
-        e.preventDefault();
-        e.stopPropagation();
-        closeMenu();
-        const target = document.querySelector(href);
-        requestAnimationFrame(() =>
-          target?.scrollIntoView({ behavior: "smooth" }),
-        );
-      } else {
-        closeMenu();
-      }
-    },
-    true,
-  );
+  // ---- theme toggle (delegated, so it survives page transitions) ----
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!(t instanceof Element) || !t.closest(".theme-toggle")) return;
+    const next = !document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {}
+    syncNavTone();
+  });
 
   document.addEventListener("astro:page-load", () => {
-    isOpen = false;
     lastScrollY = window.scrollY;
+    syncNavTone();
   });
 </script>
