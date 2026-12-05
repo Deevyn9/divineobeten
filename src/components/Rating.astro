@@ -1,0 +1,171 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<section
+  data-rating
+  class:list={["rating", className]}
+  aria-label="Rate this portfolio"
+>
+  <p
+    data-rating-label
+    class="mb-3 font-display text-xs uppercase tracking-[0.2em] text-muted"
+  >
+    Rate this portfolio
+  </p>
+  <sakuga-rating
+    name="portfolio-rating"
+    aria-label="Rate this portfolio out of five"
+    style="display:inline-block;min-height:2.5rem;min-width:12rem"
+  ></sakuga-rating>
+  <p
+    data-rating-result
+    aria-live="polite"
+    class="mt-3 min-h-5 text-sm text-muted"
+  ></p>
+</section>
+
+<style>
+  /* maps the stars' own colour variables onto your theme. adjust if they look off in dark mode */
+  .rating {
+    --sk-ink: var(--fg);
+    --sk-card: var(--bg);
+    --sk-acc: var(--accent);
+  }
+</style>
+
+<script>
+  const KEY = "portfolio-rating";
+  const API = "/api/ratings"; // shared average lives here once the endpoint exists
+  const SRC = "/sakuga-vfx/rating.js";
+
+  type Summary = { average: number; count: number };
+
+  let loading: Promise<void> | null = null;
+  const loadElement = () => {
+    if (customElements.get("sakuga-rating")) return Promise.resolve();
+    loading ??= new Promise<void>((resolve) => {
+      const s = document.createElement("script");
+      s.src = SRC;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.head.appendChild(s);
+    });
+    return loading;
+  };
+
+  const parse = (j: any): Summary | null =>
+    j && typeof j.average === "number" && typeof j.count === "number"
+      ? j
+      : null;
+
+  const getSummary = async (): Promise<Summary | null> => {
+    try {
+      const res = await fetch(API, { headers: { accept: "application/json" } });
+      return res.ok ? parse(await res.json()) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const sendRating = async (value: number): Promise<Summary | null> => {
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ value }),
+      });
+      return res.ok ? parse(await res.json()) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const setup = async (root: HTMLElement) => {
+    await loadElement();
+
+    const el = root.querySelector<HTMLElement & { value?: number }>(
+      "sakuga-rating",
+    );
+    const result = root.querySelector<HTMLElement>("[data-rating-result]");
+    const label = root.querySelector<HTMLElement>("[data-rating-label]");
+
+    if (!el || !result || !customElements.get("sakuga-rating")) {
+      console.warn(
+        "sakuga-rating is missing. Put rating.js in public/sakuga-vfx/",
+      );
+      root.hidden = true;
+      return;
+    }
+
+    let rated = 0;
+    try {
+      rated = Number(localStorage.getItem(KEY)) || 0;
+    } catch {}
+
+    const lock = () => {
+      el.setAttribute("disabled", "");
+      el.setAttribute("readonly", "");
+    };
+
+    const show = (value: number, summary: Summary | null) => {
+      if (label) label.textContent = "Thanks for rating";
+      result.textContent =
+        summary && summary.count > 0
+          ? `${summary.average.toFixed(1)} ★ · ${summary.count} rating${summary.count === 1 ? "" : "s"}`
+          : `You rated this ${value} ★`;
+    };
+
+    if (rated) {
+      if (Number(el.value) !== rated) el.value = rated;
+      lock();
+      show(rated, await getSummary());
+    }
+
+    const onChange = async () => {
+      const value = Number(el.value);
+      if (rated) {
+        if (Number(el.value) !== rated) el.value = rated; // already rated, keep it
+        return;
+      }
+      if (!value) return;
+
+      rated = value;
+      try {
+        localStorage.setItem(KEY, String(value));
+      } catch {}
+      lock();
+      show(value, null);
+      const summary = await sendRating(value);
+      if (summary) show(value, summary);
+    };
+
+    el.addEventListener("change", onChange);
+    el.addEventListener("input", onChange);
+  };
+
+  const init = () => {
+    const root = document.querySelector<HTMLElement>("[data-rating]");
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = "true";
+
+    // load the stars only when the footer is near the screen, so first load stays light
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        setup(root);
+      },
+      { rootMargin: "600px" },
+    );
+    io.observe(root);
+  };
+
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>
