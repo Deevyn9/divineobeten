@@ -1,0 +1,136 @@
+---
+interface Props {
+  tz?: string;
+  size?: number;
+  class?: string;
+}
+
+const { tz = "Africa/Lagos", size = 88, class: className = "" } = Astro.props;
+const ticks = Array.from({ length: 12 }, (_, i) => i);
+---
+
+<svg
+  data-clock
+  data-tz={tz}
+  class:list={["clock shrink-0", className]}
+  width={size}
+  height={size}
+  viewBox="0 0 100 100"
+  role="img"
+  aria-label="Analog clock showing the current time"
+>
+  <circle cx="50" cy="50" r="48" fill="var(--bg2)"></circle>
+  {ticks.map((i) => (
+    <line
+      x1="50"
+      y1="7"
+      x2="50"
+      y2={i % 3 === 0 ? 14 : 11.5}
+      transform={`rotate(${i * 30} 50 50)`}
+      stroke="var(--muted)"
+      stroke-width={i % 3 === 0 ? 1.5 : 0.9}
+      stroke-linecap="round"
+      opacity="0.65"
+    ></line>
+  ))}
+  <g data-hand="hour">
+    <line
+      x1="50"
+      y1="52"
+      x2="50"
+      y2="28"
+      stroke="var(--muted)"
+      stroke-width="3.4"
+      stroke-linecap="round"
+    ></line>
+  </g>
+  <g data-hand="minute">
+    <line
+      x1="50"
+      y1="52"
+      x2="50"
+      y2="16"
+      stroke="var(--muted)"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    ></line>
+  </g>
+  <g data-hand="second">
+    <line
+      x1="50"
+      y1="60"
+      x2="50"
+      y2="13"
+      stroke="#ff4d00"
+      stroke-width="1.3"
+      stroke-linecap="round"
+    ></line>
+  </g>
+  <circle cx="50" cy="50" r="3.6" fill="#ff4d00"></circle>
+</svg>
+
+<style>
+  [data-hand] {
+    transform-origin: 50px 50px;
+  }
+  /* the second hand ticks with a small overshoot, switched on after the first paint */
+  .clock[data-ready] [data-hand="second"] {
+    transition: transform 0.35s cubic-bezier(0.4, 2.3, 0.6, 1);
+  }
+</style>
+
+<script>
+  const start = Math.floor(Date.now() / 1000);
+  const formats = new Map<string, Intl.DateTimeFormat>();
+
+  const hms = (tz: string, d: Date) => {
+    let f = formats.get(tz);
+    if (!f) {
+      f = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz,
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+        hourCycle: "h23",
+      });
+      formats.set(tz, f);
+    }
+    const v: Record<string, number> = {};
+    for (const p of f.formatToParts(d)) {
+      if (p.type === "hour" || p.type === "minute" || p.type === "second") {
+        v[p.type] = Number(p.value);
+      }
+    }
+    return v;
+  };
+
+  const tick = () => {
+    const now = new Date();
+    const secNow = Math.floor(now.getTime() / 1000);
+
+    document.querySelectorAll<SVGElement>("svg[data-clock]").forEach((svg) => {
+      const {
+        hour = 0,
+        minute = 0,
+        second = 0,
+      } = hms(svg.dataset.tz || "Africa/Lagos", now);
+      const rotate = (name: string, deg: number) => {
+        const g = svg.querySelector<SVGGElement>(`[data-hand="${name}"]`);
+        if (g) g.style.transform = `rotate(${deg}deg)`;
+      };
+
+      rotate("hour", ((hour % 12) + minute / 60) * 30);
+      rotate("minute", (minute + second / 60) * 6);
+      // the second hand only ever turns forward, so the overshoot never spins it backwards at 60
+      rotate("second", ((start % 60) + (secNow - start)) * 6);
+
+      if (!svg.dataset.ready) {
+        requestAnimationFrame(() => (svg.dataset.ready = "true"));
+      }
+    });
+  };
+
+  window.setInterval(tick, 1000);
+  document.addEventListener("astro:page-load", tick);
+  tick();
+</script>
