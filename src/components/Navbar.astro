@@ -103,27 +103,6 @@ const links = [
   </header>
 )}
 
-{/* old mobile menu (hamburger, dropdown, backdrop), commented out. the script for it is in your previous Navbar in git.
-<button id="menu-btn" class="grid grid-cols-3 gap-0.5 p-1 md:hidden" aria-label="Toggle menu">
-  {Array.from({ length: 9 }).map((_, i) => (
-    <span data-dot={i} class="block h-1 w-1 rounded-full bg-fg transition-colors duration-200" />
-  ))}
-</button>
-
-<div
-  id="mobile-menu"
-  class="absolute z-20 flex w-full flex-col gap-5 bg-bg px-5 pb-6 font-display text-sm transition-transform duration-300 ease-in-out md:hidden"
-  style="transform: translateY(-150%)"
->
-  ...links, theme toggle and sound toggle lived here
-</div>
-
-<div
-  id="menu-backdrop"
-  class="pointer-events-none fixed inset-0 z-40 bg-black/10 opacity-0 backdrop-blur-[7px] transition-opacity duration-300 dark:bg-black/40"
-></div>
-*/}
-
 <style is:global>
   /* anchor targets sit clear of the fixed header */
   #about,
@@ -292,17 +271,11 @@ const links = [
 
   window.addEventListener("resize", syncNavTone);
 
-  // ---- theme toggle (delegated, so it survives page transitions) ----
-  document.addEventListener("click", (e) => {
-    const t = e.target;
-    if (!(t instanceof Element) || !t.closest(".theme-toggle")) return;
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {}
-    syncNavTone();
-  });
+  // the theme switch fires this in the same frame, so the nav changes with the page
+  window.addEventListener("theme:change", syncNavTone);
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", () => syncNavTone());
 
   document.addEventListener("astro:page-load", () => {
     lastScrollY = window.scrollY;
