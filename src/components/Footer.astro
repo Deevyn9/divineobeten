@@ -14,7 +14,10 @@ const socials = [
 ];
 ---
 
-<footer id="contact" class="mx-auto w-full px-5 pt-28 pb-24 xl:w-6xl xl:px-0">
+<footer
+  id="contact"
+  class="mx-auto w-full overflow-x-clip px-5 pt-28 pb-24 xl:w-6xl xl:px-0"
+>
   <p class="mb-6 font-display text-xs uppercase tracking-[0.2em] text-muted">
     Get in touch
   </p>
@@ -40,13 +43,13 @@ const socials = [
     ))}
   </ul>
 
-  <div class="mt-20 flex flex-col gap-10 border-t border-border pt-10 md:flex-row md:items-start md:justify-between">
-    <div class="flex items-start gap-5">
-      <Clock size={88} />
-      <TimeDiff />
+  <div class="mt-20 grid gap-10 border-t border-border pt-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+    <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+      <Clock size={80} />
+      <TimeDiff class="min-w-0" />
     </div>
 
-    <Rating class="md:text-right" />
+    <Rating class="min-w-0 max-w-full md:text-right" />
   </div>
 
   <p class="mt-16 text-center font-display text-xs text-muted">
