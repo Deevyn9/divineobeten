@@ -20,13 +20,16 @@ const { class: className = "" } = Astro.props;
   <sakuga-rating
     name="portfolio-rating"
     aria-label="Rate this portfolio out of five"
-    style="display:inline-block;min-height:2.5rem;min-width:12rem"
+    style="display:inline-block;max-width:100%;min-height:2.5rem;min-width:12rem"
   ></sakuga-rating>
   <p
     data-rating-result
     aria-live="polite"
     class="mt-3 min-h-5 text-sm text-muted"
   ></p>
+  <p data-rating-hint hidden class="mt-1 text-xs text-muted">
+    Tap a star to change your rating
+  </p>
 </section>
 
 <style>
@@ -40,10 +43,25 @@ const { class: className = "" } = Astro.props;
 
 <script>
   const KEY = "portfolio-rating";
+  const VOTER = "portfolio-voter";
   const API = "/api/ratings"; // shared average lives here once the endpoint exists
   const SRC = "/sakuga-vfx/rating.js";
 
   type Summary = { average: number; count: number };
+
+  // a random anonymous id, so changing your rating replaces it instead of adding another
+  const voterId = () => {
+    try {
+      let id = localStorage.getItem(VOTER);
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(VOTER, id);
+      }
+      return id;
+    } catch {
+      return crypto.randomUUID();
+    }
+  };
 
   let loading: Promise<void> | null = null;
   const loadElement = () => {
@@ -78,7 +96,7 @@ const { class: className = "" } = Astro.props;
       const res = await fetch(API, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ value }),
+        body: JSON.stringify({ value, voter: voterId() }),
       });
       return res.ok ? parse(await res.json()) : null;
     } catch {
@@ -94,6 +112,7 @@ const { class: className = "" } = Astro.props;
     );
     const result = root.querySelector<HTMLElement>("[data-rating-result]");
     const label = root.querySelector<HTMLElement>("[data-rating-label]");
+    const hint = root.querySelector<HTMLElement>("[data-rating-hint]");
 
     if (!el || !result || !customElements.get("sakuga-rating")) {
       console.warn(
@@ -108,41 +127,44 @@ const { class: className = "" } = Astro.props;
       rated = Number(localStorage.getItem(KEY)) || 0;
     } catch {}
 
-    const lock = () => {
-      el.setAttribute("disabled", "");
-      el.setAttribute("readonly", "");
-    };
-
     const show = (value: number, summary: Summary | null) => {
       if (label) label.textContent = "Thanks for rating";
+      if (hint) hint.hidden = false;
       result.textContent =
         summary && summary.count > 0
-          ? `${summary.average.toFixed(1)} ★ · ${summary.count} rating${summary.count === 1 ? "" : "s"}`
+          ? `${summary.average.toFixed(1)} ★ · ${summary.count} rating${summary.count === 1 ? "" : "s"} · yours: ${value} ★`
           : `You rated this ${value} ★`;
     };
 
     if (rated) {
       if (Number(el.value) !== rated) el.value = rated;
-      lock();
       show(rated, await getSummary());
     }
 
-    const onChange = async () => {
+    let timer: number | undefined;
+
+    const onChange = () => {
       const value = Number(el.value);
-      if (rated) {
-        if (Number(el.value) !== rated) el.value = rated; // already rated, keep it
+
+      // clicking the same star again can clear it: put the rating back
+      if (!value) {
+        if (rated && Number(el.value) !== rated) el.value = rated;
         return;
       }
-      if (!value) return;
+      if (value === rated) return;
 
       rated = value;
       try {
         localStorage.setItem(KEY, String(value));
       } catch {}
-      lock();
-      show(value, null);
-      const summary = await sendRating(value);
-      if (summary) show(value, summary);
+      show(value, null); // instant feedback
+
+      // only the last click in a burst is sent
+      window.clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        const summary = await sendRating(value);
+        if (summary) show(value, summary);
+      }, 500);
     };
 
     el.addEventListener("change", onChange);
