@@ -80,7 +80,7 @@ const {
 
   const gmtLabel = (min: number) => {
     const a = Math.abs(min);
-    const h = String(Math.floor(a / 60)).padStart(2, "0");
+    const h = Math.floor(a / 60);
     const m = a % 60;
     return `GMT ${min < 0 ? "-" : "+"}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
   };
