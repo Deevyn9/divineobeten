@@ -10,7 +10,7 @@ export default defineConfig({
   site: "https://divineobeten.xyz",
   vite: {
     plugins: [tailwindcss()],
-    server: { proxy: { "/api": "https://ocalhost:8080" } },
+    server: { proxy: { "/api": "https://localhost:8080" } },
   },
 
   integrations: [icon(), compress()],
