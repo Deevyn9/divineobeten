@@ -1,0 +1,189 @@
+---
+import type { Entry } from "../types/entry";
+
+interface Props {
+  items: Entry[];
+  /** show a small frame with the entry's preview that trails the cursor */
+  preview?: boolean;
+}
+
+const { items, preview = false } = Astro.props;
+---
+
+<div data-ll-root data-preview={preview ? "on" : "off"}>
+  <ul class="ll">
+    {items.map((item) => (
+      <li>
+        <a
+          href={item.href}
+          data-preview-src={preview ? item.preview : undefined}
+          class="ll-row flex items-baseline justify-between gap-6 border-b border-border py-5 md:py-6"
+        >
+          <span class="flex min-w-0 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
+            <span class="inline-flex items-center gap-2 text-xl font-medium text-fg md:text-3xl">
+              {item.title}
+              <svg
+                class="ll-arrow size-4 shrink-0 md:size-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </span>
+            {item.sub && (
+              <span class="font-display text-xs text-muted">{item.sub}</span>
+            )}
+          </span>
+          <span class="shrink-0 font-display text-xs text-muted">
+            {item.year}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  {preview && (
+    <div
+      data-ll-frame
+      aria-hidden="true"
+      class="pointer-events-none invisible fixed left-0 top-0 z-50 aspect-[16/10] w-64 overflow-hidden rounded-lg border border-border bg-bg opacity-0 will-change-transform"
+    >
+      <img data-ll-img alt="" class="h-full w-full object-cover" />
+    </div>
+  )}
+</div>
+
+<style>
+  .ll-row {
+    transition: opacity 0.25s ease;
+  }
+  .ll-arrow {
+    opacity: 0;
+    transform: translate(-4px, 4px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+  .ll-row:hover .ll-arrow,
+  .ll-row:focus-visible .ll-arrow {
+    opacity: 1;
+    transform: none;
+  }
+  /* touch screens have no hover, so the arrow is always there */
+  @media (hover: none) {
+    .ll-arrow {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* the other rows step back while one is hovered */
+  @media (hover: hover) {
+    .ll:hover .ll-row:not(:hover) {
+      opacity: 0.4;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  const finePointer = () =>
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const initLists = () => {
+    if (!finePointer()) return;
+
+    document
+      .querySelectorAll<HTMLElement>('[data-ll-root][data-preview="on"]')
+      .forEach((root) => {
+        if (root.dataset.bound) return;
+        root.dataset.bound = "true";
+
+        const frame = root.querySelector<HTMLElement>("[data-ll-frame]");
+        const img = root.querySelector<HTMLImageElement>("[data-ll-img]");
+        if (!frame || !img) return;
+
+        const d = reduced() ? 0 : 0.55;
+        const xTo = gsap.quickTo(frame, "x", { duration: d, ease: "power3" });
+        const yTo = gsap.quickTo(frame, "y", { duration: d, ease: "power3" });
+        const rotTo = gsap.quickTo(frame, "rotation", {
+          duration: reduced() ? 0 : 0.6,
+          ease: "power3",
+        });
+
+        gsap.set(frame, { autoAlpha: 0, scale: 0.85 });
+
+        const place = (e: PointerEvent) => [
+          e.clientX + 28,
+          e.clientY - frame.offsetHeight / 2,
+        ];
+
+        let lastX = 0;
+        let settle: number | undefined;
+
+        root.addEventListener("pointermove", (e) => {
+          const [x, y] = place(e);
+          xTo(x);
+          yTo(y);
+          // lean a little in the direction of travel, then settle
+          rotTo(gsap.utils.clamp(-8, 8, (e.clientX - lastX) * 0.4));
+          lastX = e.clientX;
+          window.clearTimeout(settle);
+          settle = window.setTimeout(() => rotTo(0), 90);
+        });
+
+        root
+          .querySelectorAll<HTMLElement>("[data-preview-src]")
+          .forEach((row) => {
+            row.addEventListener("pointerenter", (e) => {
+              const src = row.dataset.previewSrc;
+              if (!src) return;
+
+              if (img.dataset.src !== src) {
+                img.dataset.src = src;
+                frame.style.display = "";
+                img.src = src;
+              }
+
+              // first entry: appear at the cursor instead of flying in from the corner
+              if (Number(gsap.getProperty(frame, "autoAlpha")) === 0) {
+                const [x, y] = place(e as PointerEvent);
+                gsap.set(frame, { x, y });
+              }
+              gsap.to(frame, {
+                autoAlpha: 1,
+                scale: 1,
+                duration: reduced() ? 0 : 0.3,
+                ease: "power3.out",
+                overwrite: "auto",
+              });
+            });
+          });
+
+        root.addEventListener("pointerleave", () => {
+          gsap.to(frame, {
+            autoAlpha: 0,
+            scale: 0.85,
+            duration: reduced() ? 0 : 0.2,
+            ease: "power2.in",
+            overwrite: "auto",
+          });
+        });
+
+        // a missing image should not leave a broken frame following the cursor
+        img.addEventListener("error", () => {
+          frame.style.display = "none";
+        });
+      });
+  };
+
+  document.addEventListener("astro:page-load", initLists);
+  initLists();
+</script>
