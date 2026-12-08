@@ -33,18 +33,19 @@ const { class: className = "" } = Astro.props;
 </section>
 
 <style>
-  /* maps the stars' own colour variables onto your theme. adjust if they look off in dark mode */
+  /* the stars read these. they are set here so they never depend on the style rating.js adds to <head> */
   .rating {
     --sk-ink: var(--fg);
     --sk-card: var(--bg);
     --sk-acc: var(--accent);
+    --sk-pri: #8f8df7; /* lit star fill: swap for var(--accent) to match your accent */
   }
 </style>
 
 <script>
   const KEY = "portfolio-rating";
   const VOTER = "portfolio-voter";
-  const API = "/api/ratings"; // shared average lives here once the endpoint exists
+  const API = "/api/ratings";
   const SRC = "/sakuga-vfx/rating.js";
 
   type Summary = { average: number; count: number };
@@ -146,9 +147,9 @@ const { class: className = "" } = Astro.props;
     const onChange = () => {
       const value = Number(el.value);
 
-      // clicking the same star again can clear it: put the rating back
+      // tapping the lit star again would clear it: put the rating back
       if (!value) {
-        if (rated && Number(el.value) !== rated) el.value = rated;
+        if (rated) el.value = rated;
         return;
       }
       if (value === rated) return;
@@ -168,7 +169,6 @@ const { class: className = "" } = Astro.props;
     };
 
     el.addEventListener("change", onChange);
-    el.addEventListener("input", onChange);
   };
 
   const init = () => {

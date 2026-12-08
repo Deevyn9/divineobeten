@@ -1,8 +1,81 @@
 ---
+import { getCollection } from "astro:content";
 import FeaturedExplorations from "../components/FeaturedExplorations.astro";
-import FeaturedProjects from "../components/FeaturedProjects.astro";
+import LinkList from "../components/LinkList.astro";
 import Layout from "../layouts/Layout.astro";
 import TimeDiff from "../components/TimeDiff.astro";
+import type { Entry } from "../types/entry";
+
+// projects come from your existing "projects" collection
+const projects: Entry[] = (await getCollection("projects"))
+  .filter((p) => p.data.featured)
+  .sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99))
+  .map((p) => ({
+    title: p.data.title,
+    sub: p.data.category,
+    year: String(p.data.year),
+    href: `/projects/${p.slug}`,
+    // uses a "preview" field (a gif) if you add one to the schema, otherwise the project image
+    preview: (p.data as { preview?: string }).preview ?? p.data.image,
+  }));
+
+// experience stays here for now; it becomes a collection when the role pages exist
+const experience: Entry[] = [
+  {
+    title: "SeguraPay",
+    sub: "Software Engineer, Frontend",
+    year: "2024 — Present",
+    href: "/experience/segura-pay",
+  },
+  {
+    title: "Illusion Services",
+    sub: "Frontend Developer",
+    year: "2024 — 2025",
+    href: "/experience/illusion-services",
+  },
+  {
+    title: "Medorii Innovations",
+    sub: "Frontend Developer",
+    year: "2023",
+    href: "/experience/medorii",
+  },
+  {
+    title: "Stunhaul",
+    sub: "Frontend Developer",
+    year: "2022",
+    href: "/experience/stunhaul",
+  },
+  {
+    title: "Freelance",
+    sub: "Frontend Developer",
+    year: "2022 — 2023",
+    href: "/experience/freelance",
+  },
+];
+
+// TODO: replace each href with your own profile link
+const socials = [
+  {
+    label: "GitHub",
+    href: "https://github.com/",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>`,
+  },
+  {
+    label: "X (Twitter)",
+    href: "https://x.com/",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>`,
+  },
+  {
+    label: "Substack",
+    href: "https://substack.com/",
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" class="size-5" aria-hidden="true"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>`,
+  },
+  {
+    label: "Instagram",
+    href: "https://instagram.com/",
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>`,
+  },
+];
 ---
 
 <Layout
@@ -11,347 +84,184 @@ import TimeDiff from "../components/TimeDiff.astro";
   image="/images/linkimg.webp"
 >
   <main class="min-h-screen text-fg">
-    <div class="mx-auto w-full xl:w-6xl px-5 xl:px-0">
-      <!-- hero section -->
-      <section class="relative overflow-hidden lg:pb-10 pt-24 md:pt-20 lg:pt-32 flex flex-col">
-        <div data-hero class="mt-5">
+    <div class="mx-auto w-full px-5 xl:w-6xl xl:px-0">
+      <!-- hero: full screen on desktop -->
+      <section class="flex flex-col pb-12 pt-24 md:pt-20 lg:h-screen lg:min-h-[640px] lg:pb-12 lg:pt-28">
+        <div data-hero class="flex items-start justify-between gap-4">
           <TimeDiff variant="inline" />
-        </div>
-        <h3
-          data-hero
-          class="text-xl md:text-3xl max-w-[90%] sm:max-w-175 font-normal"
-        >
-          <h1
-            data-hero
-            class="text-xl md:text-3xl max-w-[90%] sm:max-w-175 font-normal"
-          >
-            <span
-              id="role-wrap"
-              class="inline-block whitespace-nowrap align-baseline"
-            >
-              <span id="role-word">Frontend</span>
-            </span>{" "}
-            Engineer. I've built across fintech, edtech, ecommerce, and web3 —
-            and somewhere along the way I became obsessed with how things feel,
-            not just what they do.
-          </h1>
-          <div data-hero class="mt-3 lg:mt-5 flex items-center gap-1">
-            <div class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></div>
+          <div class="flex items-center gap-1.5">
+            <div class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"></div>
             <p class="font-display text-xs uppercase leading-none">
               available for global opportunities
             </p>
           </div>
-          <div
-            data-hero
-            data-hero
-            class="mt-10 lg:mt-7 md:mt-auto flex flex-col gap-y-8 md:flex-row md:items-end md:justify-between"
-          >
-            <p class="max-w-lg text-sm text-muted">
-              Motion systems, creative tooling, typography, and expressive
-              frontend experiences.
+        </div>
+
+        <!-- centre: who I am -->
+        <div
+          id="about"
+          data-hero
+          class="flex flex-1 items-center justify-center py-16 lg:py-0"
+        >
+          <div class="max-w-2xl">
+            <p class="text-xl leading-snug text-muted md:text-2xl">
+              <span class="text-fg">
+                I'm Divine, a frontend engineer who has built across fintech,
+                edtech, ecommerce and web3.
+              </span>
+              Somewhere along the way I became obsessed with how things feel,
+              not just what they do: the motion that guides attention, the
+              feedback that reassures, the small details that make an interface
+              feel intentional.
             </p>
+            <p class="mt-5 text-sm leading-relaxed text-muted">
+              I work mostly with React, Next.js, TypeScript, Tailwind and GSAP,
+              on motion systems, creative tooling and expressive frontends.
+              Outside work you'll find me playing football, gaming, reading, in
+              the gym, or very slowly getting better at drawing.
+            </p>
+          </div>
+        </div>
 
-            <div class="text-fg text-left md:text-right">
-              <p class="mb-2 font-medium text-sm uppercase font-display">
-                Currently Exploring
-              </p>
-
-              <div class="space-y-1 tracking-[0.02em] font-normal text-xs">
-                <p>Creative Development</p>
-                <p>Interaction Systems</p>
-                <p>Motion Design</p>
-                <p>Frontend Architecture</p>
-                <p>Design Engineering</p>
-              </div>
-            </div>
+        <!-- bottom: name and title left, socials right -->
+        <div data-hero class="flex items-end justify-between gap-6">
+          <div>
+            <h1 class="font-display text-5xl font-bold leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
+              Divine Obeten
+            </h1>
+            <p class="mt-3 text-lg text-muted md:text-2xl">
+              <span
+                id="role-wrap"
+                class="inline-block whitespace-nowrap align-baseline"
+              >
+                <span id="role-word">Frontend</span>
+              </span>{" "}
+              Engineer
+            </p>
           </div>
 
-          <!-- Works section -->
-          <div data-hero>
-            <FeaturedProjects />
-          </div>
-          <div data-hero>
-            <FeaturedProjects />
-          </div>
-
-          <!-- About section -->
-          <section class="pt-20 w-full" id="about">
-            <div class="mb-7">
-              <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-1">
-                Who is he?
-              </p>
-              <h2 class="text-2xl md:text-3xl tracking-normal font-medium">
-                A<span class="italic">b</span>out
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
-              <div class="flex flex-col gap-4 text-sm text-muted leading-relaxed">
-                <p>
-                  Hi, I'm Divine Obeten, a Frontend Engineer with 4 years of
-                  experience building products across fintech, edtech,
-                  ecommerce, and web3.
-                </p>
-                <p>
-                  Outside work, you'll usually find me playing football, gaming,
-                  reading, in the gym, or trying (very slowly) to get better at
-                  drawing.
-                </p>
-                <p>
-                  I enjoy building interfaces that feel fast, polished, and
-                  intuitive. Over the years, I've realised I care just as much
-                  about how a product feels as how it functions. The details
-                  matter — the animation that guides attention, the feedback
-                  that reassures a user, the little moments that make an
-                  experience feel intentional.
-                </p>
-                <p>
-                  Most of my work has been on products used by real customers,
-                  where reliability matters as much as design. I like working at
-                  the point where engineering and user experience meet: turning
-                  complex requirements into interfaces that feel simple.
-                </p>
-              </div>
-
-              <!-- Right: experience -->
-              <div class="flex flex-col">
-                <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-4">
-                  Experience
-                </p>
-                {[
-                  {
-                    company: "SeguraPay",
-                    role: "Software Engineer - Frontend",
-                    period: "2024 — Present",
-                    industry: "Fintech / Banking-as-a-Service",
-                  },
-                  {
-                    company: "Illusion Services",
-                    role: "Frontend Developer",
-                    period: "2024 — 2025",
-                    industry: "Agency",
-                  },
-                  {
-                    company: "Medorii Innovations",
-                    role: "Frontend Developer",
-                    period: "2023",
-                    industry: "Web3",
-                  },
-                  {
-                    company: "Stunhaul",
-                    role: "Frontend Developer",
-                    period: "2022",
-                    industry: "Logistics / Ecommerce",
-                  },
-                  {
-                    company: "Freelance",
-                    role: "Frontend Developer",
-                    period: "2022 — 2023",
-                    industry: "",
-                  },
-                ].map((exp) => (
-                  <div class="flex flex-col gap-1 py-4 border-b border-border last:border-none">
-                    <div class="flex flex-col sm:flex-row items-start justify-between gap-y-2 sm:gap-4">
-                      <div>
-                        <p class="text-sm font-medium text-fg">{exp.company}</p>
-                        <p class="font-display text-xs text-muted mt-0.5">
-                          {exp.role}
-                        </p>
-                      </div>
-                      <div class="text-left sm:text-right flex-col-reverse flex sm:flex-col">
-                        <span class="font-display text-xs text-muted shrink-0">
-                          {exp.period}
-                        </span>
-                        {exp.industry && (
-                          <p class="text-sm text-muted mt-0.5 md:mt-2">
-                            {exp.industry}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <!-- Skills: full width below grid -->
-            <div class="mt-16 flex flex-col gap-6">
-              <p class="font-display text-xs uppercase tracking-[0.2em] text-muted">
-                Skills & Tools
-              </p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div>
-                  <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-                    Core
-                  </p>
-                  <div class="flex flex-wrap gap-2">
-                    {[
-                      "React",
-                      "Next.js",
-                      "TypeScript",
-                      "JavaScript",
-                      "Astro",
-                      "Tailwind CSS",
-                      "HTML/CSS",
-                      "NodeJS",
-                      "Redux",
-                      "Vue",
-                    ].map((s) => (
-                      <span class="font-display text-xs px-3 py-1 border border-border text-fg">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-                    Motion & Design
-                  </p>
-                  <div class="flex flex-wrap gap-2">
-                    {[
-                      "GSAP",
-                      "Framer Motion",
-                      "Interaction Design",
-                      "Figma",
-                      "Design Systems",
-                      "UI Animation",
-                    ].map((s) => (
-                      <span class="font-display text-xs px-3 py-1 border border-border text-fg">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-                    Engineering
-                  </p>
-                  <div class="flex flex-wrap gap-2">
-                    {[
-                      "Creative Development",
-                      "Frontend Architecture",
-                      "REST APIs",
-                      "Git/GitHub",
-                      "Responsive Design",
-                      "Web3",
-                    ].map((s) => (
-                      <span class="font-display text-xs px-3 py-1 border border-border text-fg">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <FeaturedExplorations />
-        </h3>
-
-        <script>
-          function updateTime() {
-            const el = document.getElementById("local-time");
-            if (!el) return;
-
-            const now = new Date();
-            const time = now.toLocaleTimeString("en-US", {
-              timeZone: "Africa/Lagos",
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-              hour12: true,
-            });
-
-            el.textContent = `${time} WAT`;
-          }
-
-          updateTime();
-          setInterval(updateTime, 1000);
-        </script>
-
-        <script>
-          import { gsap } from "gsap";
-          import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
-
-          gsap.registerPlugin(ScrambleTextPlugin);
-
-          const ROLES = ["Frontend", "Design", "Software"];
-          let timer: number | undefined;
-
-          const initRoleShuffle = () => {
-            window.clearTimeout(timer);
-            const word = document.getElementById("role-word");
-            const wrap = document.getElementById("role-wrap");
-
-            if (!word) return;
-            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-              return;
-            if (!wrap)
-              console.warn(
-                "#role-wrap not found, scrambling without the width animation",
-              );
-
-            // width the wrapper would have with `text` in it, measured without painting
-            const widthFor = (text: string) => {
-              if (!wrap) return 0;
-              const keep = word.textContent;
-              const had = wrap.style.width;
-              wrap.style.width = "auto";
-              word.textContent = text;
-              const w = wrap.getBoundingClientRect().width;
-              word.textContent = keep;
-              wrap.style.width = had;
-              return w;
-            };
-
-            let i = 0;
-
-            const next = () => {
-              i = (i + 1) % ROLES.length;
-
-              if (wrap) {
-                const from = wrap.getBoundingClientRect().width;
-                const to = widthFor(ROLES[i]);
-                // same duration as the scramble so the width never wobbles at the end
-                gsap.fromTo(
-                  wrap,
-                  { width: from },
-                  {
-                    width: to,
-                    duration: 1.2,
-                    ease: "power3.inOut",
-                    clearProps: "width",
-                  },
-                );
-              }
-
-              gsap.to(word, {
-                duration: 1.2,
-                ease: "none",
-                scrambleText: {
-                  text: ROLES[i],
-                  chars: "lowerCase",
-                  speed: 0.5,
-                  revealDelay: 0.2,
-                },
-              });
-
-              timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
-            };
-
-            timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
-          };
-
-          document.addEventListener("astro:page-load", initRoleShuffle);
-          initRoleShuffle();
-        </script>
-
-        <style>
-          .role-sizer::before {
-            content: attr(data-w);
-          }
-        </style>
+          <nav aria-label="Social links" class="flex items-center gap-5 pb-1">
+            {socials.map((s) => (
+              <a
+                href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={s.label}
+                class="text-muted transition-colors hover:text-fg"
+              >
+                <Fragment set:html={s.svg} />
+              </a>
+            ))}
+          </nav>
+        </div>
       </section>
+
+      <!-- projects -->
+      <section id="work" class="pt-20 lg:pt-32">
+        <div class="mb-7">
+          <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
+            Selected work
+          </p>
+          <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
+            Projects
+          </h2>
+        </div>
+        <LinkList items={projects} preview />
+      </section>
+
+      <!-- experience -->
+      <section id="experience" class="pt-20 lg:pt-32">
+        <div class="mb-7">
+          <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
+            Where I've worked
+          </p>
+          <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
+            Experience
+          </h2>
+        </div>
+        <LinkList items={experience} />
+      </section>
+
+      <!-- craft: the existing component, renamed on the page -->
+      <div id="craft" class="pt-20 lg:pt-32">
+        <FeaturedExplorations />
+      </div>
     </div>
   </main>
 </Layout>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
+
+  gsap.registerPlugin(ScrambleTextPlugin);
+
+  const ROLES = ["Frontend", "Design", "Software"];
+  let timer: number | undefined;
+
+  const initRoleShuffle = () => {
+    window.clearTimeout(timer);
+    const word = document.getElementById("role-word");
+    const wrap = document.getElementById("role-wrap");
+
+    if (!word) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!wrap)
+      console.warn(
+        "#role-wrap not found, scrambling without the width animation",
+      );
+
+    // width the wrapper would have with `text` in it, measured without painting
+    const widthFor = (text: string) => {
+      if (!wrap) return 0;
+      const keep = word.textContent;
+      const had = wrap.style.width;
+      wrap.style.width = "auto";
+      word.textContent = text;
+      const w = wrap.getBoundingClientRect().width;
+      word.textContent = keep;
+      wrap.style.width = had;
+      return w;
+    };
+
+    let i = 0;
+
+    const next = () => {
+      i = (i + 1) % ROLES.length;
+
+      if (wrap) {
+        const from = wrap.getBoundingClientRect().width;
+        const to = widthFor(ROLES[i]);
+        // same duration as the scramble so the width never wobbles at the end
+        gsap.fromTo(
+          wrap,
+          { width: from },
+          {
+            width: to,
+            duration: 1.2,
+            ease: "power3.inOut",
+            clearProps: "width",
+          },
+        );
+      }
+
+      gsap.to(word, {
+        duration: 1.2,
+        ease: "none",
+        scrambleText: {
+          text: ROLES[i],
+          chars: "lowerCase",
+          speed: 0.5,
+          revealDelay: 0.2,
+        },
+      });
+
+      timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
+    };
+
+    timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
+  };
+
+  document.addEventListener("astro:page-load", initRoleShuffle);
+  initRoleShuffle();
+</script>
