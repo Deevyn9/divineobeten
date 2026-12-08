@@ -53,6 +53,9 @@ const experience: Entry[] = [
   },
 ];
 
+// the three identities that cycle under the name; the first is the default
+const ROLES = ["Frontend Engineer", "Design Engineer", "Creative Developer"];
+
 // TODO: replace each href with your own profile link
 const socials = [
   {
@@ -87,72 +90,66 @@ const socials = [
     <div class="mx-auto w-full px-5 xl:w-6xl xl:px-0">
       <!-- hero: full screen on desktop -->
       <section class="flex flex-col pb-12 pt-24 md:pt-20 lg:h-screen lg:min-h-[640px] lg:pb-12 lg:pt-28">
-        <div data-hero class="flex items-start justify-between gap-4">
-          <TimeDiff variant="inline" />
-          <div class="flex items-center gap-1.5">
-            <div class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent"></div>
-            <p class="font-display text-xs uppercase leading-none">
-              available for global opportunities
-            </p>
-          </div>
-        </div>
+        <div class="min-h-16 flex-1"></div>
 
-        <!-- centre: who I am -->
+        <!-- bottom: time, name and role on the left; note and socials on the right -->
         <div
           id="about"
-          data-hero
-          class="flex flex-1 items-center justify-center py-16 lg:py-0"
+          class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between"
         >
-          <div class="max-w-2xl">
-            <p class="text-xl leading-snug text-muted md:text-2xl">
-              <span class="text-fg">
-                I'm Divine, a frontend engineer who has built across fintech,
-                edtech, ecommerce and web3.
-              </span>
-              Somewhere along the way I became obsessed with how things feel,
-              not just what they do: the motion that guides attention, the
-              feedback that reassures, the small details that make an interface
-              feel intentional.
-            </p>
-            <p class="mt-5 text-sm leading-relaxed text-muted">
-              I work mostly with React, Next.js, TypeScript, Tailwind and GSAP,
-              on motion systems, creative tooling and expressive frontends.
-              Outside work you'll find me playing football, gaming, reading, in
-              the gym, or very slowly getting better at drawing.
-            </p>
-          </div>
-        </div>
-
-        <!-- bottom: name and title left, socials right -->
-        <div data-hero class="flex items-end justify-between gap-6">
-          <div>
+          <div data-hero>
+            <div class="mb-4">
+              <TimeDiff variant="inline" />
+            </div>
             <h1 class="font-display text-5xl font-bold leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
               Divine Obeten
             </h1>
+
+            <!--
+              The role cycles between three titles. The hidden copies reserve the width of the
+              longest one, so nothing shifts while the visible word scrambles.
+            -->
             <p class="mt-3 text-lg text-muted md:text-2xl">
+              <span class="sr-only">{ROLES.join(", ")}</span>
               <span
-                id="role-wrap"
-                class="inline-block whitespace-nowrap align-baseline"
+                class="inline-grid whitespace-nowrap align-baseline"
+                aria-hidden="true"
               >
-                <span id="role-word">Frontend</span>
-              </span>{" "}
-              Engineer
+                <span id="role-word" class="col-start-1 row-start-1">
+                  {ROLES[0]}
+                </span>
+                {ROLES.map((r) => (
+                  <span class="invisible col-start-1 row-start-1 select-none">
+                    {r}
+                  </span>
+                ))}
+              </span>
             </p>
           </div>
 
-          <nav aria-label="Social links" class="flex items-center gap-5 pb-1">
-            {socials.map((s) => (
-              <a
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                class="text-muted transition-colors hover:text-fg"
-              >
-                <Fragment set:html={s.svg} />
-              </a>
-            ))}
-          </nav>
+          <div data-hero class="flex flex-col gap-6 lg:items-end lg:text-right">
+            <p class="max-w-[17rem] text-sm leading-relaxed text-muted">
+              Drawn to motion, meaningful interactions, and the details that
+              make digital experiences feel alive.
+            </p>
+
+            <nav
+              aria-label="Social links"
+              class="flex items-center gap-5 lg:pb-1"
+            >
+              {socials.map((s) => (
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.label}
+                  class="text-muted transition-colors hover:text-fg"
+                >
+                  <Fragment set:html={s.svg} />
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
       </section>
 
@@ -196,57 +193,27 @@ const socials = [
 
   gsap.registerPlugin(ScrambleTextPlugin);
 
-  const ROLES = ["Frontend", "Design", "Software"];
+  const ROLES = ["Frontend Engineer", "Design Engineer", "Creative Developer"];
   let timer: number | undefined;
 
   const initRoleShuffle = () => {
     window.clearTimeout(timer);
     const word = document.getElementById("role-word");
-    const wrap = document.getElementById("role-wrap");
-
     if (!word) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (!wrap)
-      console.warn(
-        "#role-wrap not found, scrambling without the width animation",
-      );
 
-    // width the wrapper would have with `text` in it, measured without painting
-    const widthFor = (text: string) => {
-      if (!wrap) return 0;
-      const keep = word.textContent;
-      const had = wrap.style.width;
-      wrap.style.width = "auto";
-      word.textContent = text;
-      const w = wrap.getBoundingClientRect().width;
-      word.textContent = keep;
-      wrap.style.width = had;
-      return w;
-    };
+    gsap.killTweensOf(word);
+    word.textContent = ROLES[0]; // Frontend Engineer is always the starting title
+
+    // reduced motion: keep a stable title
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let i = 0;
 
     const next = () => {
       i = (i + 1) % ROLES.length;
 
-      if (wrap) {
-        const from = wrap.getBoundingClientRect().width;
-        const to = widthFor(ROLES[i]);
-        // same duration as the scramble so the width never wobbles at the end
-        gsap.fromTo(
-          wrap,
-          { width: from },
-          {
-            width: to,
-            duration: 1.2,
-            ease: "power3.inOut",
-            clearProps: "width",
-          },
-        );
-      }
-
       gsap.to(word, {
-        duration: 1.2,
+        duration: 1,
         ease: "none",
         scrambleText: {
           text: ROLES[i],
