@@ -33,7 +33,9 @@ const {
     <p class="font-mono text-xs text-muted">
       {place.split(",")[0]} <span aria-hidden="true">·</span>{" "}
       <span data-td="my-time" />
-      <span data-td="diff-short" />
+      {/* on mobile the comparison drops under the time instead of wrapping mid-sentence */}
+      <span data-td="diff-sep" class="hidden md:inline" aria-hidden="true" />
+      <span data-td="diff-short" class="block md:inline" />
     </p>
   ) : (
     <div class="text-sm leading-snug md:text-base">
@@ -78,6 +80,7 @@ const {
     return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
   };
 
+  // "GMT +1", "GMT -4", "GMT +5:30"
   const gmtLabel = (min: number) => {
     const a = Math.abs(min);
     const h = Math.floor(a / 60);
@@ -85,7 +88,7 @@ const {
     return `GMT ${min < 0 ? "-" : "+"}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
   };
 
-  // "02:28 AM Thursday, Nov 27 (GMT -04)"
+  // "02:28 AM Thursday, Nov 27 (GMT -4)"
   const timeText = (tz: string, d: Date) =>
     `${fmt("t", tz, { hour: "2-digit", minute: "2-digit", hour12: true }).format(d)} ${fmt("d", tz, { weekday: "long", month: "short", day: "numeric" }).format(d)} (${gmtLabel(offsetMin(tz, d))})`;
 
@@ -174,11 +177,13 @@ const {
             `${fmt("hms", tz, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(now)}${abbr ? " " + abbr : ""}`,
           );
           let extra = "";
-          if (diff === 0) extra = " · same time as you";
+          if (diff === 0) extra = "same time as you";
           else if (diff !== null) {
-            extra = ` · ${trim(hrs)}h ${diff > 0 ? "behind" : "ahead of"} you`;
+            extra = `${trim(hrs)}h ${diff > 0 ? "behind" : "ahead of"} you`;
             if (o && o.hours > 0) extra += ` · ${trim(o.hours)}h overlap`;
           }
+          // the separator only shows on desktop; on mobile the comparison sits on its own line
+          set("diff-sep", extra ? " · " : "");
           set("diff-short", extra);
           return;
         }
