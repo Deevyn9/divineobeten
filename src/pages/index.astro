@@ -89,21 +89,21 @@ const socials = [
   <main class="min-h-screen text-fg">
     <div class="mx-auto w-full px-5 xl:w-6xl xl:px-0">
       <!-- hero: full screen on desktop -->
-      <section class="flex flex-col pb-12 pt-20 lg:h-screen lg:min-h-[640px] lg:pb-12 lg:pt-28">
+      <section class="flex flex-col pb-12 pt-20 md:h-screen md:min-h-[640px] md:pb-12 md:pt-28">
         <!-- the open space: a quiet dot field and a scroll cue on desktop, a small gap on mobile -->
-        <div class="relative flex h-0 items-end justify-center lg:h-auto lg:min-h-16 lg:flex-1 lg:pb-8">
+        <div class="relative flex h-0 items-end justify-center md:h-auto md:min-h-16 md:flex-1 md:pb-8">
           <canvas
             data-field
             data-hero
             aria-hidden="true"
-            class="absolute inset-0 hidden h-full w-full text-muted lg:block"
+            class="absolute inset-0 hidden h-full w-full text-muted md:block"
             style="mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)"
           ></canvas>
           <a
             data-hero
             href="#work"
             aria-label="Scroll to selected work"
-            class="relative hidden flex-col items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-fg lg:flex"
+            class="relative hidden flex-col items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-fg md:flex"
           >
             Scroll
             <svg
@@ -124,13 +124,13 @@ const socials = [
         <!-- bottom: time, name and role on the left; note and socials on the right -->
         <div
           id="about"
-          class="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between"
+          class="flex flex-col gap-10 md:flex-row md:items-end md:justify-between"
         >
           <div data-hero>
             <div class="mb-4">
               <TimeDiff variant="inline" />
             </div>
-            <h1 class="font-display text-5xl font-bold leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
+            <h1 class="font-display text-5xl font-bold leading-[0.9] tracking-tight sm:text-7xl md:text-6xl lg:text-8xl">
               Divine Obeten
             </h1>
 
@@ -156,7 +156,7 @@ const socials = [
             </p>
           </div>
 
-          <div data-hero class="flex flex-col gap-6 lg:items-end lg:text-right">
+          <div data-hero class="flex flex-col gap-6 md:items-end md:text-right">
             <p class="max-w-[17rem] text-sm leading-relaxed text-muted">
               Drawn to motion, meaningful interactions, and the details that
               make digital experiences feel alive.
@@ -164,7 +164,7 @@ const socials = [
 
             <nav
               aria-label="Social links"
-              class="flex items-center gap-5 lg:pb-1"
+              class="flex items-center gap-5 md:pb-1"
             >
               {socials.map((s) => (
                 <a
@@ -184,13 +184,24 @@ const socials = [
 
       <!-- projects -->
       <section id="work" class="pt-20 lg:pt-32">
-        <div class="mb-7">
-          <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
-            Selected work
-          </p>
-          <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
-            Projects
-          </h2>
+        <div class="mb-7 flex items-end justify-between gap-4">
+          <div>
+            <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
+              Selected work
+            </p>
+            <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
+              Projects
+            </h2>
+          </div>
+          <a
+            href="/projects"
+            class="group flex items-center gap-1 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors duration-200 hover:text-fg"
+          >
+            <span class="transition-transform duration-200 group-hover:translate-x-0.5">
+              View all
+            </span>
+            ↗
+          </a>
         </div>
         <LinkList items={projects} preview />
       </section>
