@@ -4,7 +4,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/deevyn9/divineobeten/internal/ratings"
+	"github.com/deevyn9/divineobeten/pkg/ratings"
 )
 
 func main() {
