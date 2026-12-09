@@ -3,7 +3,7 @@ package handler
 import (
 	"net/http"
 
-	"github.com/deevyn9/divineobeten/internal/ratings"
+	"github.com/deevyn9/divineobeten/pkg/ratings"
 )
 
 // built once per cold start, then reused by every request
