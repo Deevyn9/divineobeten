@@ -1,13 +1,11 @@
 type SoundName = "click" | "hover" | "swoosh";
 
-const KEY = "sound";
 const VOLUME = 0.35; // master volume, 0 to 1
 const TARGETS = "a[href], button, [role='button'], [data-sound]";
 
+// Every visit starts silent. Only the sound button turns it on, and it stays on while you move
+// between pages (this module lives for the whole session). A full reload starts silent again.
 let enabled = false;
-try {
-  enabled = localStorage.getItem(KEY) === "on";
-} catch {}
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -26,11 +24,12 @@ const ensure = () => {
     master = ctx.createGain();
     master.gain.value = VOLUME;
     master.connect(ctx.destination);
+
     noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  // brown noise sounds like wind, white noise sounds like hiss
+
+    // brown noise sounds like wind, white noise sounds like hiss
     breezeBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const wind = breezeBuf.getChannelData(0);
     let last = 0;
@@ -38,6 +37,7 @@ const ensure = () => {
       last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
       wind[i] = last * 3.5;
     }
+  }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 };
@@ -143,8 +143,7 @@ const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
     tone(c, "sine", 640, 560, 0.05, 0.1);
     noise(c, 0.02, 4200, 1, 0.025);
   },
-  // filtered noise sweep, for the curtain
-    // a soft breeze for the curtain
+  // a soft breeze for the curtain
   swoosh: (c) => breeze(c),
 };
 
@@ -166,9 +165,6 @@ const syncToggles = () => {
 
 const setEnabled = (on: boolean) => {
   enabled = on;
-  try {
-    localStorage.setItem(KEY, on ? "on" : "off");
-  } catch {}
   syncToggles();
 };
 
