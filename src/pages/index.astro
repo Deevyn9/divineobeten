@@ -89,8 +89,37 @@ const socials = [
   <main class="min-h-screen text-fg">
     <div class="mx-auto w-full px-5 xl:w-6xl xl:px-0">
       <!-- hero: full screen on desktop -->
-      <section class="flex flex-col pb-12 pt-24 md:pt-20 lg:h-screen lg:min-h-[640px] lg:pb-12 lg:pt-28">
-        <div class="min-h-16 flex-1"></div>
+      <section class="flex flex-col pb-12 pt-20 lg:h-screen lg:min-h-[640px] lg:pb-12 lg:pt-28">
+        <!-- the open space: a quiet dot field and a scroll cue on desktop, a small gap on mobile -->
+        <div class="relative flex h-10 items-end justify-center lg:h-auto lg:min-h-16 lg:flex-1 lg:pb-8">
+          <canvas
+            data-field
+            data-hero
+            aria-hidden="true"
+            class="absolute inset-0 hidden h-full w-full text-muted lg:block"
+            style="mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)"
+          ></canvas>
+          <a
+            data-hero
+            href="#work"
+            aria-label="Scroll to selected work"
+            class="relative hidden flex-col items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-fg lg:flex"
+          >
+            Scroll
+            <svg
+              class="scroll-cue-arrow size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </a>
+        </div>
 
         <!-- bottom: time, name and role on the left; note and socials on the right -->
         <div
@@ -187,6 +216,28 @@ const socials = [
   </main>
 </Layout>
 
+<style>
+  .scroll-cue-arrow {
+    animation: cue-bob 2.4s ease-in-out infinite;
+  }
+  @keyframes cue-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.6;
+    }
+    50% {
+      transform: translateY(5px);
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-cue-arrow {
+      animation: none;
+    }
+  }
+</style>
+
 <script>
   import { gsap } from "gsap";
   import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
@@ -231,4 +282,182 @@ const socials = [
 
   document.addEventListener("astro:page-load", initRoleShuffle);
   initRoleShuffle();
+</script>
+
+<script>
+  // A quiet dot field in the hero's open space. A slow diagonal shimmer keeps it alive,
+  // and dots near the cursor swell, lean away and pick up the accent colour.
+  const TAU = Math.PI * 2;
+  const GAP = 30; // distance between dots
+  const BASE = 1.1; // resting dot radius
+  const REACH = 150; // how far the cursor's influence reaches
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let stop: (() => void) | null = null;
+
+  const initField = () => {
+    stop?.();
+    stop = null;
+
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-field]");
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    let w = 0;
+    let h = 0;
+    let cols = 0;
+    let rows = 0;
+    let muted = "#888";
+    let accent = "#888";
+    let themeKey = "";
+    let raf = 0;
+    let visible = true;
+
+    // cursor in screen coordinates, eased so the field follows softly
+    const ptr = { x: 0, y: 0, tx: 0, ty: 0, power: 0, target: 0 };
+
+    const readColors = () => {
+      themeKey = document.documentElement.className;
+      muted = getComputedStyle(canvas).color || muted;
+      accent =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--accent")
+          .trim() || muted;
+    };
+
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width;
+      h = r.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.max(0, Math.floor(w / GAP));
+      rows = Math.max(0, Math.floor(h / GAP));
+      draw(performance.now());
+    };
+
+    const draw = (time: number) => {
+      if (!w || !h) return;
+      if (themeKey !== document.documentElement.className) readColors();
+
+      const still = reduced();
+      const t = still ? 0 : time / 1000;
+
+      // ease the pointer and its strength
+      ptr.x += (ptr.tx - ptr.x) * 0.14;
+      ptr.y += (ptr.ty - ptr.y) * 0.14;
+      ptr.power += (ptr.target - ptr.power) * 0.08;
+
+      const r = canvas.getBoundingClientRect();
+      const mx = ptr.x - r.left;
+      const my = ptr.y - r.top;
+      const ox = (w - (cols - 1) * GAP) / 2;
+      const oy = (h - (rows - 1) * GAP) / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const hot: number[] = []; // x, y, radius, strength
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = muted;
+      ctx.beginPath();
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          let x = ox + col * GAP;
+          let y = oy + row * GAP;
+          const size =
+            BASE * (1 + 0.4 * Math.sin(col * 0.38 + row * 0.52 + t * 0.9));
+
+          const dx = x - mx;
+          const dy = y - my;
+          const d = Math.hypot(dx, dy);
+
+          if (!still && d < REACH && ptr.power > 0.01) {
+            const k = 1 - d / REACH;
+            const e = k * k * (3 - 2 * k) * ptr.power; // smoothstep, scaled by strength
+            const push = e * 9;
+            x += (dx / (d || 1)) * push;
+            y += (dy / (d || 1)) * push;
+            hot.push(x, y, size + e * 2.4, e);
+          } else {
+            ctx.moveTo(x + size, y);
+            ctx.arc(x, y, size, 0, TAU);
+          }
+        }
+      }
+      ctx.fill();
+
+      ctx.fillStyle = accent;
+      for (let i = 0; i < hot.length; i += 4) {
+        ctx.globalAlpha = 0.35 + 0.65 * hot[i + 3];
+        ctx.beginPath();
+        ctx.arc(hot[i], hot[i + 1], hot[i + 2], 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = (time: number) => {
+      raf = requestAnimationFrame(tick);
+      if (!visible || document.hidden) return;
+      draw(time);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      if (ptr.power < 0.02) {
+        // coming back in: start at the cursor instead of sliding from the last spot
+        ptr.x = e.clientX;
+        ptr.y = e.clientY;
+      }
+      ptr.tx = e.clientX;
+      ptr.ty = e.clientY;
+      ptr.target = 1;
+    };
+    const onLeave = () => {
+      ptr.target = 0;
+    };
+
+    readColors();
+    resize();
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+      },
+      { threshold: 0 },
+    );
+    io.observe(canvas);
+
+    // reduced motion: one still frame, no loop and no cursor reaction
+    if (!reduced()) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("mouseleave", onLeave);
+      window.addEventListener("blur", onLeave);
+      raf = requestAnimationFrame(tick);
+    }
+
+    stop = () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+    };
+  };
+
+  document.addEventListener("astro:page-load", initField);
+  document.addEventListener("astro:before-swap", () => {
+    stop?.();
+    stop = null;
+  });
+  initField();
 </script>
