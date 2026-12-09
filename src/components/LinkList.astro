@@ -3,11 +3,17 @@ import type { Entry } from "../types/entry";
 
 interface Props {
   items: Entry[];
-  /** show a small frame with the entry's preview that trails the cursor */
+  /**
+   * Desktop: a small frame with the entry's preview trails the cursor.
+   * Touch: the preview plays inline above the row, with the name as its label underneath.
+   * Images, gifs and mp4/webm videos all work.
+   */
   preview?: boolean;
 }
 
 const { items, preview = false } = Astro.props;
+
+const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
 ---
 
 <div data-ll-root data-preview={preview ? "on" : "off"}>
@@ -17,31 +23,58 @@ const { items, preview = false } = Astro.props;
         <a
           href={item.href}
           data-preview-src={preview ? item.preview : undefined}
-          class="ll-row flex items-baseline justify-between gap-6 border-b border-border py-4 md:py-5"
+          class="ll-row flex flex-col gap-3 border-b border-border py-4 md:py-5"
         >
-          <span class="flex min-w-0 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
-            <span class="inline-flex items-center gap-2 text-base font-medium text-fg md:text-xl">
-              {item.title}
-              <svg
-                class="ll-arrow size-3.5 shrink-0 md:size-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M7 17 17 7M8 7h9v9" />
-              </svg>
+          {preview && item.preview && (
+            <div class="ll-media-wrap aspect-[16/10] w-full overflow-hidden rounded-lg bg-bg2">
+              {isVideo(item.preview) ? (
+                <video
+                  data-ll-media
+                  data-src={item.preview}
+                  muted
+                  loop
+                  playsinline
+                  preload="none"
+                  aria-hidden="true"
+                  class="h-full w-full object-contain"
+                />
+              ) : (
+                <img
+                  data-ll-media
+                  data-src={item.preview}
+                  alt=""
+                  aria-hidden="true"
+                  class="h-full w-full object-cover"
+                />
+              )}
+            </div>
+          )}
+
+          <div class="flex items-baseline justify-between gap-6">
+            <span class="flex min-w-0 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
+              <span class="inline-flex items-center gap-2 text-base font-medium text-fg md:text-xl">
+                {item.title}
+                <svg
+                  class="ll-arrow size-3.5 shrink-0 md:size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </span>
+              {item.sub && (
+                <span class="font-display text-xs text-muted">{item.sub}</span>
+              )}
             </span>
-            {item.sub && (
-              <span class="font-display text-xs text-muted">{item.sub}</span>
-            )}
-          </span>
-          <span class="shrink-0 font-display text-xs text-muted">
-            {item.year}
-          </span>
+            <span class="shrink-0 font-display text-xs text-muted">
+              {item.year}
+            </span>
+          </div>
         </a>
       </li>
     ))}
@@ -51,9 +84,17 @@ const { items, preview = false } = Astro.props;
     <div
       data-ll-frame
       aria-hidden="true"
-      class="pointer-events-none invisible fixed left-0 top-0 z-50 aspect-[16/10] w-64 overflow-hidden rounded-lg border border-border bg-bg opacity-0 will-change-transform"
+      class="pointer-events-none invisible fixed left-0 top-0 z-50 aspect-[16/10] w-64 overflow-hidden rounded-lg border border-border bg-bg2 opacity-0 will-change-transform"
     >
       <img data-ll-img alt="" class="h-full w-full object-cover" />
+      <video
+        data-ll-video
+        muted
+        loop
+        playsinline
+        style="display:none"
+        class="h-full w-full object-contain"
+      />
     </div>
   )}
 </div>
@@ -74,15 +115,27 @@ const { items, preview = false } = Astro.props;
     opacity: 1;
     transform: none;
   }
-  /* touch screens have no hover, so the arrow is always there */
-  @media (hover: none) {
+
+  /* the inline media is for touch only; mouse users get the trailing frame instead */
+  .ll-media-wrap {
+    display: none;
+  }
+  @media not all and (hover: hover) and (pointer: fine) {
+    .ll-media-wrap {
+      display: block;
+    }
+    /* no hover on touch screens, so the arrow is always there */
     .ll-arrow {
       opacity: 1;
       transform: none;
     }
+    .ll-row {
+      padding-block: 1.25rem;
+    }
   }
+
   /* the other rows step back while one is hovered */
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .ll:hover .ll-row:not(:hover) {
       opacity: 0.4;
     }
@@ -96,8 +149,51 @@ const { items, preview = false } = Astro.props;
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reduced = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
 
-  const initLists = () => {
+  // ---------- touch: media plays inline, only while it is on screen ----------
+  const initTouch = () => {
+    if (finePointer()) return;
+
+    const media = document.querySelectorAll<
+      HTMLImageElement | HTMLVideoElement
+    >("[data-ll-media]");
+    if (!media.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const el = entry.target as HTMLImageElement | HTMLVideoElement;
+          const src = el.dataset.src;
+          if (!src) continue;
+
+          if (entry.isIntersecting) {
+            if (!el.getAttribute("src")) {
+              // reduced motion: show the first frame of a video instead of playing it
+              const still = el instanceof HTMLVideoElement && reduced();
+              el.setAttribute("src", still ? `${src}#t=0.1` : src);
+            }
+            if (el instanceof HTMLVideoElement && !reduced()) {
+              el.muted = true; // iOS needs the property as well as the attribute
+              el.play().catch(() => {});
+            }
+          } else if (el instanceof HTMLVideoElement) {
+            el.pause();
+          }
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    media.forEach((el) => {
+      if (el.dataset.watched) return;
+      el.dataset.watched = "true";
+      io.observe(el);
+    });
+  };
+
+  // ---------- desktop: a frame that trails the cursor ----------
+  const initDesktop = () => {
     if (!finePointer()) return;
 
     document
@@ -108,6 +204,7 @@ const { items, preview = false } = Astro.props;
 
         const frame = root.querySelector<HTMLElement>("[data-ll-frame]");
         const img = root.querySelector<HTMLImageElement>("[data-ll-img]");
+        const video = root.querySelector<HTMLVideoElement>("[data-ll-video]");
         if (!frame || !img) return;
 
         const d = reduced() ? 0 : 0.55;
@@ -125,6 +222,24 @@ const { items, preview = false } = Astro.props;
           e.clientY - frame.offsetHeight / 2,
         ];
 
+        // swap what the frame shows: a still/gif in the img, or a looping video
+        const showMedia = (src: string) => {
+          frame.style.display = "";
+          if (isVideo(src) && video) {
+            img.style.display = "none";
+            video.style.display = "";
+            video.src = src;
+            video.play().catch(() => {});
+          } else {
+            if (video) {
+              video.pause();
+              video.style.display = "none";
+            }
+            img.style.display = "";
+            img.src = src;
+          }
+        };
+
         let lastX = 0;
         let settle: number | undefined;
 
@@ -139,6 +254,8 @@ const { items, preview = false } = Astro.props;
           settle = window.setTimeout(() => rotTo(0), 90);
         });
 
+        let current = "";
+
         root
           .querySelectorAll<HTMLElement>("[data-preview-src]")
           .forEach((row) => {
@@ -146,10 +263,9 @@ const { items, preview = false } = Astro.props;
               const src = row.dataset.previewSrc;
               if (!src) return;
 
-              if (img.dataset.src !== src) {
-                img.dataset.src = src;
-                frame.style.display = "";
-                img.src = src;
+              if (current !== src) {
+                current = src;
+                showMedia(src);
               }
 
               // first entry: appear at the cursor instead of flying in from the corner
@@ -174,16 +290,24 @@ const { items, preview = false } = Astro.props;
             duration: reduced() ? 0 : 0.2,
             ease: "power2.in",
             overwrite: "auto",
+            onComplete: () => video?.pause(),
           });
         });
 
-        // a missing image should not leave a broken frame following the cursor
-        img.addEventListener("error", () => {
+        // a missing file should not leave a broken frame following the cursor
+        const hide = () => {
           frame.style.display = "none";
-        });
+        };
+        img.addEventListener("error", hide);
+        video?.addEventListener("error", hide);
       });
   };
 
-  document.addEventListener("astro:page-load", initLists);
-  initLists();
+  const init = () => {
+    initTouch();
+    initDesktop();
+  };
+
+  document.addEventListener("astro:page-load", init);
+  init();
 </script>
