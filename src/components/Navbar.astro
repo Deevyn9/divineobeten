@@ -53,7 +53,7 @@ const links = [
         */}
 
       {/* one centered row on every screen size */}
-      <ul class="flex flex-nowrap items-center justify-center gap-x-5 font-display text-sm md:col-start-2 md:gap-8">
+      <ul class="flex flex-nowrap items-center justify-between md:justify-center gap-x-4 font-display text-sm sm:gap-x-5 md:col-start-2 md:gap-8">
         {links.map((link) => (
           <li class="text-center">
             {link.locked ? (
@@ -188,6 +188,22 @@ const links = [
     place-items: center;
     opacity: 0.7;
     transform: translateY(-50%);
+  }
+  /* mobile: the padlock sits in the flow right beside "Notes", so the gap to the next link
+     is measured after the padlock. the locked item (label and padlock together) is quieter
+     than the live links */
+  @media (max-width: 767px) {
+    .nav-locked {
+      opacity: 0.5;
+    }
+    .nav-lock {
+      position: static;
+      display: inline-grid;
+      margin-left: 0.25rem;
+      vertical-align: middle;
+      opacity: 1; /* the item already carries the fade */
+      transform: none;
+    }
   }
   .nav-link.nav-locked:hover {
     color: var(--nav-muted, var(--muted));
