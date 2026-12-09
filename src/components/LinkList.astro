@@ -17,13 +17,13 @@ const { items, preview = false } = Astro.props;
         <a
           href={item.href}
           data-preview-src={preview ? item.preview : undefined}
-          class="ll-row flex items-baseline justify-between gap-6 border-b border-border py-5 md:py-6"
+          class="ll-row flex items-baseline justify-between gap-6 border-b border-border py-4 md:py-5"
         >
           <span class="flex min-w-0 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
-            <span class="inline-flex items-center gap-2 text-xl font-medium text-fg md:text-3xl">
+            <span class="inline-flex items-center gap-2 text-base font-medium text-fg md:text-xl">
               {item.title}
               <svg
-                class="ll-arrow size-4 shrink-0 md:size-6"
+                class="ll-arrow size-3.5 shrink-0 md:size-4"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
