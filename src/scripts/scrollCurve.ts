@@ -111,7 +111,7 @@ const frame = () => {
   raf = requestAnimationFrame(frame);
 };
 
-const stop = () => {
+const teardown = () => {
   cancelAnimationFrame(raf);
   raf = 0;
   timers.forEach((t) => window.clearTimeout(t));
@@ -130,7 +130,7 @@ const refreshSoon = () => {
 };
 
 const start = () => {
-  stop();
+  teardown();
   if (reduced()) return;
   refresh();
   lastY = window.scrollY;
@@ -140,8 +140,11 @@ const start = () => {
 };
 
 document.addEventListener("astro:page-load", start);
-document.addEventListener("astro:before-swap", stop);
+document.addEventListener("astro:before-swap", teardown);
 window.addEventListener("resize", refreshSoon);
 // an image finishing loading can change what counts as "big"
 document.addEventListener("load", refreshSoon, true);
 start();
+
+// makes this file a module, so its names stay private to it instead of joining the global scope
+export {};
