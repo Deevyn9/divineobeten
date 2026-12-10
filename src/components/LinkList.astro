@@ -145,41 +145,44 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
 <script>
   import { gsap } from "gsap";
 
-  const finePointer = () =>
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reduced = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
 
-  // ---------- touch: media plays inline, only while it is on screen ----------
-  const initTouch = () => {
-    if (finePointer()) return;
+  type Media = HTMLImageElement | HTMLVideoElement;
 
-    const media = document.querySelectorAll<
-      HTMLImageElement | HTMLVideoElement
-    >("[data-ll-media]");
+  // ---------- touch: media plays inline, only while it is on screen ----------
+  // There is deliberately no "is this a touch device" check. The media is displayed by CSS on
+  // touch screens only, so we simply load whatever is actually displayed and near the screen.
+  // That stays correct when the device type or window size changes after the page has loaded.
+  const loadMedia = (el: Media) => {
+    const src = el.dataset.src;
+    if (!src) return;
+    if (!el.getAttribute("src")) {
+      // reduced motion: show the first frame of a video instead of playing it
+      const still = el instanceof HTMLVideoElement && reduced();
+      el.setAttribute("src", still ? `${src}#t=0.1` : src);
+    }
+    if (el instanceof HTMLVideoElement && !reduced()) {
+      el.muted = true; // iOS needs the property as well as the attribute
+      el.play().catch(() => {});
+    }
+  };
+
+  let io: IntersectionObserver | null = null;
+
+  const initTouch = () => {
+    const media = Array.from(
+      document.querySelectorAll<Media>("[data-ll-media]"),
+    );
     if (!media.length) return;
 
-    const io = new IntersectionObserver(
+    io ??= new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const el = entry.target as HTMLImageElement | HTMLVideoElement;
-          const src = el.dataset.src;
-          if (!src) continue;
-
-          if (entry.isIntersecting) {
-            if (!el.getAttribute("src")) {
-              // reduced motion: show the first frame of a video instead of playing it
-              const still = el instanceof HTMLVideoElement && reduced();
-              el.setAttribute("src", still ? `${src}#t=0.1` : src);
-            }
-            if (el instanceof HTMLVideoElement && !reduced()) {
-              el.muted = true; // iOS needs the property as well as the attribute
-              el.play().catch(() => {});
-            }
-          } else if (el instanceof HTMLVideoElement) {
-            el.pause();
-          }
+          const el = entry.target as Media;
+          if (entry.isIntersecting) loadMedia(el);
+          else if (el instanceof HTMLVideoElement) el.pause();
         }
       },
       { rootMargin: "200px" },
@@ -188,14 +191,23 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
     media.forEach((el) => {
       if (el.dataset.watched) return;
       el.dataset.watched = "true";
-      io.observe(el);
+      io!.observe(el);
+    });
+
+    // belt and braces: if the display type flipped (a device-mode switch, a rotation), the observer
+    // can lag behind, so also load anything that is displayed and near the viewport right now
+    const vh = window.innerHeight;
+    media.forEach((el) => {
+      if (!el.getClientRects().length) return; // not displayed
+      const r = el.getBoundingClientRect();
+      if (r.bottom > -200 && r.top < vh + 200) loadMedia(el);
     });
   };
 
   // ---------- desktop: a frame that trails the cursor ----------
+  // Always bound. Touch input is ignored per event (pointerType), not once at load, so the
+  // trailing frame works whenever a mouse is used, however the device or window changed.
   const initDesktop = () => {
-    if (!finePointer()) return;
-
     document
       .querySelectorAll<HTMLElement>('[data-ll-root][data-preview="on"]')
       .forEach((root) => {
@@ -244,6 +256,7 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
         let settle: number | undefined;
 
         root.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch") return;
           const [x, y] = place(e);
           xTo(x);
           yTo(y);
@@ -260,6 +273,7 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
           .querySelectorAll<HTMLElement>("[data-preview-src]")
           .forEach((row) => {
             row.addEventListener("pointerenter", (e) => {
+              if ((e as PointerEvent).pointerType === "touch") return;
               const src = row.dataset.previewSrc;
               if (!src) return;
 
@@ -297,6 +311,7 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
         // a missing file should not leave a broken frame following the cursor
         const hide = () => {
           frame.style.display = "none";
+          current = ""; // so hovering the same row again tries to load it again
         };
         img.addEventListener("error", hide);
         video?.addEventListener("error", hide);
@@ -307,6 +322,17 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
     initTouch();
     initDesktop();
   };
+
+  // device mode, rotation and window resizes can flip which mode the CSS is in without a reload
+  let resizeTimer: number | undefined;
+  const recheck = () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(init, 150);
+  };
+  window.addEventListener("resize", recheck);
+  window
+    .matchMedia("(hover: hover) and (pointer: fine)")
+    .addEventListener("change", recheck);
 
   document.addEventListener("astro:page-load", init);
   init();
