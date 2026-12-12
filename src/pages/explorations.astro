@@ -1,80 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
-
-const explorations = [
-  {
-    id: "01",
-    name: "Hold to Copy",
-    preview: "/videos/Holdtocopy.mp4",
-    source: "https://github.com/Deevyn9/hold-to-delete",
-  },
-  {
-    id: "02",
-    name: "Grid-Stack",
-    preview: "/videos/Gridstack.mp4",
-    source: "https://github.com/Deevyn9/hover-reveal",
-  },
-  {
-    id: "03",
-    name: "Bubble Studios",
-    preview: "/videos/Bubblestudios.mp4",
-    source: "https://github.com/Deevyn9/password-validation",
-  },
-  {
-    id: "04",
-    name: "Mouse Trail",
-    preview: "/videos/Mousetrail.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "05",
-    name: "Magnetic Hover",
-    preview: "/videos/Magnetichover.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "06",
-    name: "Japon",
-    preview: "/videos/Japon.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "07",
-    name: "Obongjayar",
-    preview: "/videos/Obonjayar.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "08",
-    name: "Airpods Pro",
-    preview: "/videos/Airpodspro.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "09",
-    name: "Animated Dropdown",
-    preview: "/videos/Animatednav.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "10",
-    name: "Animated Sidebar",
-    preview: "/videos/Animatedsidebar.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "11",
-    name: "Button Hover Reveal",
-    preview: "/videos/Buttonhoverreveal.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-  {
-    id: "12",
-    name: "Theme Changing Footer",
-    preview: "/videos/Coolfooter.mp4",
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-];
+import RevealFrame from "../components/RevealFrame.astro";
+import { explorations } from "../data/craft";
 ---
 
 <Layout title="Divine's Explorations">
@@ -85,10 +12,9 @@ const explorations = [
         href="/"
         class="group inline-flex items-center gap-1 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200"
       >
-        <span
-          class="group-hover:-translate-x-0.5 transition-transform duration-200"
-          >←</span
-        >
+        <span class="group-hover:-translate-x-0.5 transition-transform duration-200">
+          ←
+        </span>
         Back Home
       </a>
 
@@ -108,107 +34,172 @@ const explorations = [
       </div>
     </div>
 
+    <!-- watches this line leave the screen, so the nav below knows when it has become sticky -->
+    <div data-craft-sentinel class="h-px"></div>
+
+    <!-- Horizontal nav: sticks to the top once you scroll to it. The soft clouds at each end
+         appear only when there is more to scroll in that direction. -->
+    <nav
+      data-craft-nav
+      data-stuck="false"
+      aria-label="Explorations"
+      class="craft-nav sticky top-0 z-30 -mx-5 mb-10 bg-bg/85 backdrop-blur-md xl:mx-0"
+    >
+      <div class="relative">
+        <div
+          data-craft-scroller
+          class="flex gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] xl:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {explorations.map((e) => (
+            <a
+              href={`#${e.slug}`}
+              data-craft-link={e.slug}
+              data-active="false"
+              class="shrink-0 rounded-full border border-border px-3 py-1.5 font-display text-xs text-muted transition-colors duration-200 hover:text-fg data-[active=true]:border-fg data-[active=true]:text-fg"
+            >
+              <span class="mr-1.5 opacity-60">{e.id}</span>
+              {e.name}
+            </a>
+          ))}
+        </div>
+        <span class="craft-cloud craft-cloud-left" aria-hidden="true"></span>
+        <span class="craft-cloud craft-cloud-right" aria-hidden="true"></span>
+      </div>
+    </nav>
+
     <!-- Full width stacked list -->
     <div class="flex flex-col gap-10 lg:gap-20">
-      {
-        explorations.map((exp) => (
-          <div class="flex flex-col gap-4">
-            <div class="exploration-skew relative w-full md:aspect-16/7 bg-bg2 overflow-hidden p-5 md:py-10 md:px-7">
-              <video
-                muted
-                autoplay
-                loop
-                playsinline
-                webkit-playsinline
-                class="w-full h-full object-contain"
-              >
-                <source src={exp.preview} type="video/mp4" />
-              </video>
-            </div>
+      {explorations.map((exp) => (
+        <div id={exp.slug} class="flex scroll-mt-20 flex-col gap-4">
+          <RevealFrame
+            media={exp.media}
+            color={exp.color}
+            label={`${exp.name} preview`}
+          />
 
-            <div class="flex items-start justify-between gap-4">
-              <div class="flex flex-col gap-2">
-                <div class="flex items-baseline gap-2 lg:gap-3">
-                  <p class="font-display leading-none text-xs text-muted -mt-0.5">
-                    {exp.id}
-                  </p>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-baseline gap-2 lg:gap-3">
+                <p class="font-display leading-none text-xs text-muted -mt-0.5">
+                  {exp.id}
+                </p>
 
-                  <h2 class="text-xl leading-none text-fg font-display transform font-normal">
-                    {exp.name}
-                  </h2>
-                </div>
-
-                {/* <div class="flex flex-wrap gap-2 mt-1">
-                {exp.tags.map((tag) => (
-                  <span class="font-display text-xs px-3 py-1 border border-border text-muted">
-                    {tag}
-                  </span>
-                ))}
-              </div> */}
+                <h2 class="text-xl leading-none text-fg font-display transform font-normal">
+                  {exp.name}
+                </h2>
               </div>
-
-              {/* <a
-              href={exp.source}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="shrink-0 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200 mt-1"
-            >
-              Source ↗
-            </a> */}
             </div>
           </div>
-        ))
-      }
+        </div>
+      ))}
     </div>
   </main>
 </Layout>
 
+<style>
+  .craft-nav[data-stuck="true"] {
+    box-shadow: 0 1px 0 var(--border, rgb(0 0 0 / 0.08));
+  }
+
+  /* a cloud: a few soft blobs of the page colour, blurred together, fading out towards the middle */
+  .craft-cloud {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 88px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    background:
+      radial-gradient(70% 120% at 0% 50%, var(--bg) 45%, transparent 100%),
+      radial-gradient(45% 70% at 38% 14%, var(--bg) 30%, transparent 100%),
+      radial-gradient(45% 70% at 38% 86%, var(--bg) 30%, transparent 100%);
+    filter: blur(5px);
+  }
+  .craft-cloud-left {
+    left: -8px;
+  }
+  .craft-cloud-right {
+    right: -8px;
+    transform: scaleX(-1);
+  }
+  .craft-nav[data-edge-left="true"] .craft-cloud-left,
+  .craft-nav[data-edge-right="true"] .craft-cloud-right {
+    opacity: 1;
+  }
+</style>
+
 <script>
-  import gsap from "gsap";
-  import ScrollTrigger from "gsap/ScrollTrigger";
+  let cleanup: (() => void) | null = null;
 
-  gsap.registerPlugin(ScrollTrigger);
+  const initNav = () => {
+    cleanup?.();
+    cleanup = null;
 
-  document.addEventListener("astro:page-load", () => {
-    document.addEventListener("astro:page-load", () => {
-      const videos = document.querySelectorAll("video");
-      videos.forEach((video) => {
-        video.muted = true;
-        video.play().catch(() => {
-          // autoplay failed, browser will show play button
-        });
+    const nav = document.querySelector<HTMLElement>("[data-craft-nav]");
+    const scroller = nav?.querySelector<HTMLElement>("[data-craft-scroller]");
+    if (!nav || !scroller) return;
+
+    const links = Array.from(
+      nav.querySelectorAll<HTMLElement>("[data-craft-link]"),
+    );
+
+    // clouds only where there is more to scroll to
+    const edges = () => {
+      nav.dataset.edgeLeft = String(scroller.scrollLeft > 4);
+      nav.dataset.edgeRight = String(
+        scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4,
+      );
+    };
+    edges();
+    scroller.addEventListener("scroll", edges, { passive: true });
+    window.addEventListener("resize", edges);
+
+    // the link for whichever exploration is in the middle of the screen is lit, and kept in view
+    const setActive = (slug: string) => {
+      links.forEach((l) => {
+        const on = l.dataset.craftLink === slug;
+        l.dataset.active = String(on);
+        if (on) {
+          scroller.scrollTo({
+            left: l.offsetLeft - (scroller.clientWidth - l.offsetWidth) / 2,
+            behavior: "smooth",
+          });
+        }
       });
-    });
-
-    const images = document.querySelectorAll(".exploration-skew");
-
-    let currentSkew = 0;
-    let lastScrollY = window.scrollY;
-    let rafId: number;
-
-    const clamp = (value: number, min: number, max: number) =>
-      Math.max(min, Math.min(max, value));
-
-    const update = () => {
-      const currentScrollY = window.scrollY;
-      const velocity = currentScrollY - lastScrollY;
-      lastScrollY = currentScrollY;
-
-      const targetSkew = clamp(velocity * 0.05, -6, 6);
-      currentSkew += (targetSkew - currentSkew) * 0.1;
-
-      images.forEach((img) => {
-        (img as HTMLElement).style.transform = `skewY(${currentSkew}deg)`;
-      });
-
-      rafId = requestAnimationFrame(update);
     };
 
-    rafId = requestAnimationFrame(update);
-
-    // cleanup on page leave
-    document.addEventListener("astro:before-preparation", () => {
-      cancelAnimationFrame(rafId);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    links.forEach((l) => {
+      const target = document.getElementById(l.dataset.craftLink ?? "");
+      if (target) io.observe(target);
     });
+
+    // sticky: a thin line appears under the nav once it is stuck
+    const sentinel = document.querySelector("[data-craft-sentinel]");
+    const stuckIO = new IntersectionObserver(([entry]) => {
+      nav.dataset.stuck = String(!entry.isIntersecting);
+    });
+    if (sentinel) stuckIO.observe(sentinel);
+
+    cleanup = () => {
+      scroller.removeEventListener("scroll", edges);
+      window.removeEventListener("resize", edges);
+      io.disconnect();
+      stuckIO.disconnect();
+    };
+  };
+
+  document.addEventListener("astro:page-load", initNav);
+  document.addEventListener("astro:before-swap", () => {
+    cleanup?.();
+    cleanup = null;
   });
+  initNav();
 </script>
