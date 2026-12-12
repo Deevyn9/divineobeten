@@ -1,51 +1,12 @@
 ---
-import LinkList from "./LinkList.astro";
-import type { Entry } from "../types/entry";
+import RevealFrame from "./RevealFrame.astro";
+import { explorations } from "../data/craft";
 
-const explorations = [
-  {
-    id: "01",
-    name: "Hold to Delete",
-    preview: "/videos/Holdtocopy.mp4",
-    tags: ["Interaction", "Microinteraction", "Clip Path"],
-    source: "https://github.com/Deevyn9/hold-to-delete",
-  },
-  {
-    id: "02",
-    name: "Grid-Stack",
-    preview: "/videos/Gridstack.mp4",
-    tags: ["Interaction", "GSAP"],
-    source: "https://github.com/Deevyn9/hover-reveal",
-  },
-  {
-    id: "03",
-    name: "Bubble Studios",
-    preview: "/videos/Bubblestudios.mp4",
-    tags: ["UI Component", "Animation"],
-    source: "https://github.com/Deevyn9/password-validation",
-  },
-  {
-    id: "04",
-    name: "Mouse Trail",
-    preview: "/videos/Mousetrail.mp4",
-    tags: ["GSAP"],
-    source: "https://github.com/Deevyn9/page-transition",
-  },
-];
-
-// same rows as Projects and Experience: the number sits where the year does,
-// and the video plays in the frame that trails the cursor
-const items: Entry[] = explorations.map((e) => ({
-  title: e.name,
-  sub: e.tags.join(" · "),
-  year: e.id,
-  href: "/explorations",
-  preview: e.preview,
-}));
+const featured = explorations.filter((e) => e.featured);
 ---
 
 <section class="w-full" id="explorations">
-  <div class="mb-7 flex items-end justify-between gap-4">
+  <div class="mb-4 flex items-end justify-between gap-4">
     <div>
       <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
         His lab
@@ -63,5 +24,29 @@ const items: Entry[] = explorations.map((e) => ({
     </a>
   </div>
 
-  <LinkList items={items} preview />
+  <p class="mb-8 max-w-md text-sm leading-relaxed text-muted">
+    Small experiments in motion and interaction, each one a frame that wakes up
+    as you reach it.
+  </p>
+
+  <div class="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+    {featured.map((e) => (
+      <a
+        href={`/explorations#${e.slug}`}
+        class="group flex flex-col gap-3 outline-none"
+      >
+        <RevealFrame
+          media={e.media}
+          color={e.color}
+          aspect="aspect-square"
+          pad="p-4"
+          label={`${e.name} preview`}
+        />
+        <div class="flex items-baseline justify-between">
+          <p class="text-sm font-normal">{e.name}</p>
+          <p class="text-xs font-normal text-muted">{e.id}</p>
+        </div>
+      </a>
+    ))}
+  </div>
 </section>
