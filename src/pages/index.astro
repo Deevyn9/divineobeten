@@ -412,9 +412,42 @@ const socials = [
       ctx.globalAlpha = 1;
     };
 
+    // the wave sound: how fast the pointer is sweeping across the field, 0 (still) to 1 (a fast swipe)
+    let prevX = 0;
+    let prevY = 0;
+    let waveNow = 0;
+    let waveSent = 0;
+
+    const sendWave = (level: number) => {
+      if (level === waveSent) return;
+      if (level !== 0 && Math.abs(level - waveSent) < 0.02) return;
+      waveSent = level;
+      window.dispatchEvent(new CustomEvent("sound:wave", { detail: level }));
+    };
+
+    const trackWave = () => {
+      const r = canvas.getBoundingClientRect();
+      const inside =
+        ptr.target === 1 &&
+        ptr.tx >= r.left &&
+        ptr.tx <= r.right &&
+        ptr.ty >= r.top &&
+        ptr.ty <= r.bottom;
+      const moved = Math.hypot(ptr.tx - prevX, ptr.ty - prevY); // px since the last frame
+      prevX = ptr.tx;
+      prevY = ptr.ty;
+      const raw = inside ? Math.min(1, moved / 40) : 0;
+      waveNow += (raw - waveNow) * 0.25;
+      sendWave(waveNow < 0.02 ? 0 : waveNow);
+    };
+
     const tick = (time: number) => {
       raf = requestAnimationFrame(tick);
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden) {
+        sendWave(0);
+        return;
+      }
+      trackWave();
       draw(time);
     };
 
@@ -456,6 +489,7 @@ const socials = [
     }
 
     stop = () => {
+      sendWave(0);
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

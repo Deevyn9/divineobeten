@@ -11,6 +11,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let breezeBuf: AudioBuffer | null = null;
+let waveBuf: AudioBuffer | null = null;
 let unlocked = false; // flips on the first user gesture (browser rule)
 const lastAt: Record<string, number> = {};
 
@@ -36,6 +37,22 @@ const ensure = () => {
     for (let i = 0; i < wind.length; i++) {
       last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
       wind[i] = last * 3.5;
+    }
+
+    // a longer bed of the same soft noise for the hero's wave sound
+    waveBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 8), ctx.sampleRate);
+    const surf = waveBuf.getChannelData(0);
+    let prev = 0;
+    for (let i = 0; i < surf.length; i++) {
+      prev = (prev + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      surf[i] = prev * 3.5;
+    }
+    // fade both ends to silence so the loop point never clicks
+    const fade = Math.floor(ctx.sampleRate * 0.08);
+    for (let i = 0; i < fade; i++) {
+      const k = i / fade;
+      surf[i] *= k;
+      surf[surf.length - 1 - i] *= k;
     }
   }
   if (ctx.state === "suspended") void ctx.resume();
@@ -131,6 +148,80 @@ const breeze = (c: AudioContext) => {
   src.stop(t + dur + 0.05);
 };
 
+// ---------- the hero wave ----------
+// A soft, swelling surf that follows how fast the pointer sweeps across the hero's dot field.
+// The hero sends a level from 0 to 1 (0 = still, 1 = a fast swipe): the faster the swipe, the
+// louder and brighter the wave. A slow drift is barely there, and stillness is silent.
+type Wave = {
+  src: AudioBufferSourceNode;
+  lp: BiquadFilterNode;
+  gain: GainNode;
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+};
+let wave: Wave | null = null;
+let waveStop: number | undefined;
+
+const startWave = (c: AudioContext): Wave => {
+  const src = c.createBufferSource();
+  src.buffer = waveBuf;
+  src.loop = true;
+
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 110;
+
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.Q.value = 0.5;
+  lp.frequency.value = 400;
+
+  const gain = c.createGain();
+  gain.gain.value = 0;
+
+  // a slow swell on top, like water coming in and going out
+  const lfo = c.createOscillator();
+  lfo.frequency.value = 0.32;
+  const lfoGain = c.createGain();
+  lfoGain.gain.value = 0;
+  lfo.connect(lfoGain).connect(gain.gain);
+
+  src.connect(hp).connect(lp).connect(gain).connect(out());
+  src.start(0, Math.random() * 4);
+  lfo.start();
+  return { src, lp, gain, lfo, lfoGain };
+};
+
+const stopWave = () => {
+  window.clearTimeout(waveStop);
+  waveStop = undefined;
+  if (!wave) return;
+  try {
+    wave.src.stop();
+    wave.lfo.stop();
+  } catch {}
+  wave.gain.disconnect();
+  wave = null;
+};
+
+const setWave = (level: number) => {
+  if (!enabled || !unlocked || !ctx || !waveBuf) return;
+  const t = ctx.currentTime;
+
+  if (level > 0.02) {
+    window.clearTimeout(waveStop);
+    waveStop = undefined;
+    wave ??= startWave(ctx);
+    wave.gain.gain.setTargetAtTime(level * 0.6, t, 0.12);
+    wave.lfoGain.gain.setTargetAtTime(level * 0.25, t, 0.2);
+    wave.lp.frequency.setTargetAtTime(320 + level * 1500, t, 0.15);
+  } else if (wave) {
+    wave.gain.gain.setTargetAtTime(0, t, 0.25);
+    wave.lfoGain.gain.setTargetAtTime(0, t, 0.25);
+    waveStop ??= window.setTimeout(stopWave, 1600); // let it fade out, then switch it off
+  }
+};
+
 const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   // soft low "thock" with a little air on top
   click: (c) => {
@@ -165,20 +256,26 @@ const syncToggles = () => {
 
 const setEnabled = (on: boolean) => {
   enabled = on;
+  if (!on) stopWave();
   syncToggles();
 };
 
 // ---------- wiring (event delegation, survives page transitions) ----------
-const hit = (target: EventTarget | null) => {
-  if (!(target instanceof Element)) return null;
-  const el = target.closest(TARGETS);
-  return el && !el.closest("[data-no-sound]") ? el : null;
+// Walks the event's full path instead of using target.closest(). Inside a web component's shadow
+// DOM (like the star rating) the document only sees the component itself as the target, so
+// closest() would never find the buttons inside it.
+const hit = (e: Event) => {
+  const path = e
+    .composedPath()
+    .filter((n): n is Element => n instanceof Element);
+  if (path.some((n) => n.matches("[data-no-sound]"))) return null;
+  return path.find((n) => n.matches(TARGETS)) ?? null;
 };
 
 document.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
   if (enabled) ensure();
-  if (hit(e.target)) play("click");
+  if (hit(e)) play("click");
 });
 
 document.addEventListener("click", (e) => {
@@ -191,24 +288,31 @@ document.addEventListener("click", (e) => {
     return;
   }
   // keyboard activation (Enter / Space) has no pointerdown
-  if (e.detail === 0 && hit(e.target)) {
+  if (e.detail === 0 && hit(e)) {
     if (enabled) ensure();
     play("click");
   }
 });
 
+// the element the pointer is over right now, so crossing its children doesn't repeat the sound
+let hot: Element | null = null;
+
 document.addEventListener("pointerover", (e) => {
   if (e.pointerType !== "mouse") return;
-  const el = hit(e.target);
-  if (!el) return;
-  const from = e.relatedTarget;
-  if (from instanceof Node && el.contains(from)) return; // still inside the same element
-  play("hover");
+  const el = hit(e);
+  if (el === hot) return;
+  hot = el;
+  if (el) play("hover");
 });
 
 // anything else can trigger a sound: window.dispatchEvent(new CustomEvent("sound:play", { detail: "swoosh" }))
 window.addEventListener("sound:play", (e) => {
   play((e as CustomEvent<SoundName>).detail);
+});
+
+// the hero reports how fast the pointer is sweeping across its dots (0 to 1)
+window.addEventListener("sound:wave", (e) => {
+  setWave((e as CustomEvent<number>).detail);
 });
 
 document.addEventListener("astro:page-load", syncToggles);
