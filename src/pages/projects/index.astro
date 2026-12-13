@@ -10,23 +10,10 @@ const projects = allProjects.sort(
     (a.data.order ?? 99) - (b.data.order ?? 99),
 );
 
-// Each project's reveal: a mask colour and a media sequence.
-//   color         optional in a project's frontmatter, otherwise it takes one from the palette below
+// What plays inside a project's frame after the glass clears (desktop only):
 //   previewMedia  optional in a project's frontmatter: [{ src, type?, alt?, hold? }, ...]
-//                 otherwise the sequence is the project's other screens (or its image, if it has none).
-//                 the cover image is what sits under the mask, so it is what the dissolve reveals first
-const palette = [
-  "#F3E7A6",
-  "#CFE0D2",
-  "#C9D6F2",
-  "#F2C9B8",
-  "#E7D6C4",
-  "#D6CBF1",
-  "#F3CAD6",
-  "#BEDDF2",
-  "#D8D9DE",
-];
-
+//   otherwise     the project's `images` (its other screens), shown one at a time, framed
+// A project with neither simply clears its glass to show the cover image.
 type Item = {
   src: string;
   type?: "image" | "video";
@@ -40,9 +27,7 @@ const sequence = (p: CollectionEntry<"projects">) => {
   const custom = (p.data as { previewMedia?: Item[] }).previewMedia;
   const list: Item[] = custom?.length
     ? custom
-    : (p.data.images?.length ? p.data.images : [p.data.image])
-        .filter(Boolean)
-        .map((src) => ({ src }));
+    : (p.data.images ?? []).filter(Boolean).map((src) => ({ src }));
   return list.map((m) => ({
     type: m.type ?? (isVideo(m.src) ? "video" : "image"),
     src: m.src,
@@ -50,9 +35,6 @@ const sequence = (p: CollectionEntry<"projects">) => {
     hold: m.hold,
   }));
 };
-
-const colorFor = (p: CollectionEntry<"projects">, i: number) =>
-  (p.data as { color?: string }).color ?? palette[i % palette.length];
 ---
 
 <Layout title="Divine's Projects">
@@ -86,14 +68,10 @@ const colorFor = (p: CollectionEntry<"projects">, i: number) =>
       </div>
     </div>
 
-    <!-- Grid. Each card sits in a wrapper that tells the reveal script its colour and media. -->
+    <!-- Grid. Each card sits in a wrapper that tells the glass script what to play. -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
-      {projects.map((project, i) => (
-        <div
-          data-rf-card
-          data-color={colorFor(project, i)}
-          data-media={JSON.stringify(sequence(project))}
-        >
+      {projects.map((project) => (
+        <div data-rf-card data-media={JSON.stringify(sequence(project))}>
           <ProjectCard
             title={project.data.title}
             category={project.data.category}
@@ -113,8 +91,8 @@ const colorFor = (p: CollectionEntry<"projects">, i: number) =>
 </Layout>
 
 <style is:global>
-  /* the picture waits for its mask: hidden until the reveal script has attached (and always
-     shown again after 1.5s, so a script failure can never leave a card empty) */
+  /* the picture waits for its glass: hidden until the script has drawn it (and always shown
+     again after 1.5s, so a script failure can never leave a card empty) */
   [data-rf-card]:not([data-rf-ready]) img {
     opacity: 0;
     animation: rf-failsafe 0s 1.5s forwards;
