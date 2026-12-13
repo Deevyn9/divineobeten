@@ -1,8 +1,19 @@
 ---
-import RevealFrame from "./RevealFrame.astro";
+import LinkList from "./LinkList.astro";
+import type { Entry } from "../types/entry";
 import { explorations } from "../data/craft";
 
-const featured = explorations.filter((e) => e.featured);
+// the featured explorations, as the same rows used for Projects and Experience.
+// on hover the first clip plays in the frame that trails the cursor.
+const items: Entry[] = explorations
+  .filter((e) => e.featured)
+  .map((e) => ({
+    title: e.name,
+    sub: (e.tags ?? []).join(" · "),
+    year: e.id,
+    href: `/explorations#${e.slug}`,
+    preview: e.media[0]?.src,
+  }));
 ---
 
 <section class="w-full" id="explorations">
@@ -25,28 +36,8 @@ const featured = explorations.filter((e) => e.featured);
   </div>
 
   <p class="mb-8 max-w-md text-sm leading-relaxed text-muted">
-    Small experiments in motion and interaction, each one a frame that wakes up
-    as you reach it.
+    Small experiments in motion and interaction, pulled from the lab.
   </p>
 
-  <div class="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-    {featured.map((e) => (
-      <a
-        href={`/explorations#${e.slug}`}
-        class="group flex flex-col gap-3 outline-none"
-      >
-        <RevealFrame
-          media={e.media}
-          color={e.color}
-          aspect="aspect-square"
-          pad="p-4"
-          label={`${e.name} preview`}
-        />
-        <div class="flex items-baseline justify-between">
-          <p class="text-sm font-normal">{e.name}</p>
-          <p class="text-xs font-normal text-muted">{e.id}</p>
-        </div>
-      </a>
-    ))}
-  </div>
+  <LinkList items={items} preview />
 </section>
