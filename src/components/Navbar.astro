@@ -32,26 +32,6 @@ const links = [
       aria-label="Primary"
       class="mx-auto w-full px-5 py-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center xl:w-6xl xl:px-0"
     >
-      {/* logo, removed for now. to bring it back, delete the comment markers around it
-        <a
-          href="/"
-          aria-label="Divine Obeten, home"
-          class="font-display text-lg font-semibold capitalize text-fg outline-none md:text-2xl"
-        >
-          o<span class="italic -ml-0.75 mr-px">b</span>eten.
-        </a>
-        */}
-
-      {/* option B: theme and sound on either side of the nav (desktop only).
-            to use it, delete the corner controls at the top of this file and uncomment this.
-        <div class="hidden md:col-start-1 md:flex md:items-center">
-          <ThemeToggle />
-        </div>
-        <div class="hidden md:col-start-3 md:flex md:items-center md:justify-self-end">
-          <SoundToggle />
-        </div>
-        */}
-
       {/* one centered row on every screen size */}
       <ul class="flex flex-nowrap items-center justify-between md:justify-center gap-x-4 font-display text-sm sm:gap-x-5 md:col-start-2 md:gap-8">
         {links.map((link) => (
@@ -172,6 +152,10 @@ const links = [
       calc(-50% - 4px)
     ); /* down arrow drops in from above */
   }
+
+  .nav-locked {
+    opacity: 0.5;
+  }
   .nav-link:hover .nav-arrow,
   .nav-link:focus-visible .nav-arrow {
     opacity: 1;
@@ -193,9 +177,6 @@ const links = [
      is measured after the padlock. the locked item (label and padlock together) is quieter
      than the live links */
   @media (max-width: 767px) {
-    .nav-locked {
-      opacity: 0.5;
-    }
     .nav-lock {
       position: static;
       display: inline-grid;
