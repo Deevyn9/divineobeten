@@ -1,20 +1,3 @@
-// Project reveal. Used on the projects page: each project's picture is covered by a solid colour.
-// On hover the colour breaks into large squares that turn transparent in a random, organic order,
-// and a sequence of screenshots and clips plays underneath, one at a time. Leaving puts it back.
-//
-// It attaches to any element marked data-rf-card (a wrapper around one project card). It finds the
-// card's picture frame and adds its layers inside it, so the frame's size, shape and everything
-// around it stay exactly as they were.
-//
-//   data-color  the mask colour
-//   data-media  JSON: [{ type: "image" | "video", src, alt?, hold? }, ...]
-//
-//  - desktop: hover (or keyboard focus on the link around the card)
-//  - touch: the frame wakes when it is mostly on screen and rests when it leaves
-//  - reduced motion: no squares and no cycling, the first item simply shows while active
-//  - media is created lazily, shortly before the frame is near the screen
-//  - every change bumps a run number and kills the old tweens, so rapid in and out is safe
-
 import { gsap } from "gsap";
 
 type MediaItem = {
@@ -24,31 +7,35 @@ type MediaItem = {
   hold?: number;
 };
 type El = HTMLImageElement | HTMLVideoElement;
-type Cell = { x: number; y: number; a: number };
+// a square of the glass, in whole device pixels so neighbours never leave gaps or overlap
+type Cell = { sx: number; sy: number; sw: number; sh: number; a: number };
 
 type State = {
   frame: HTMLElement;
+  img: HTMLImageElement;
   stage: HTMLElement;
-  cover: HTMLElement;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D | null;
+  glass: HTMLCanvasElement | null;
+  W: number; // canvas size in device pixels
+  H: number;
   media: MediaItem[];
-  color: string;
   els: (El | undefined)[];
   loading: Map<number, Promise<El | null>>;
   cells: Cell[];
-  cell: number;
-  w: number;
-  h: number;
+  ready: boolean; // the glass has been drawn
+  idle: boolean; // the glass is whole and nothing is animating
+  stale: boolean; // the frame was resized while the glass was clearing
   run: number; // bumped on every activate and deactivate, so stale async work can tell it is stale
   on: boolean;
-  idle: boolean; // true while the plain colour cover is showing and nothing is animating
   index: number; // which media item is showing, -1 for none
   call: gsap.core.Tween | null;
+  rz: number | undefined;
 };
 
 const IMAGE_HOLD = 1.8; // seconds an image stays when it has no hold of its own
 const VIDEO_CAP = 6; // longest a video plays before the sequence moves on
+const SEQUENCE_DELAY = 0.9; // let the glass clear before the screens start
 
 const reduced = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,25 +44,160 @@ const coarse = () =>
 
 const states = new Set<State>();
 const byEl = new WeakMap<Element, State>();
+const observers = new Set<ResizeObserver>();
 let warmIO: IntersectionObserver | null = null;
-let touchIO: IntersectionObserver | null = null;
 
-// ---------- drawing the squares ----------
-// one shared ticker, running only while some frame has squares on screen
+// ---------- making the glass ----------
+// the picture, cover-fitted and slightly zoomed to match the card's resting image
+const coverDraw = (
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  W: number,
+  H: number,
+  zoom: number,
+) => {
+  const scale =
+    Math.max(W / img.naturalWidth, H / img.naturalHeight) * zoom;
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+};
+
+const step = (w: number, h: number) => {
+  const c = document.createElement("canvas");
+  c.width = Math.max(4, Math.round(w));
+  c.height = Math.max(4, Math.round(h));
+  const x = c.getContext("2d");
+  if (x) {
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = "high";
+  }
+  return c;
+};
+
+// Frosted, liquid glass: the picture blurred (by shrinking it and growing it back in two soft
+// steps, which works in every browser), a milky body, light sliding across the surface, a soft
+// bloom of highlight and a thin rim of light around the edge.
+const makeGlass = (img: HTMLImageElement, W: number, H: number, dpr: number) => {
+  const glass = document.createElement("canvas");
+  glass.width = W;
+  glass.height = H;
+  const g = glass.getContext("2d");
+  if (!g) return glass;
+
+  const small = step(W / 16, H / 16);
+  const sx = small.getContext("2d");
+  if (sx) coverDraw(sx, img, small.width, small.height, 1.05);
+
+  const mid = step(W / 5, H / 5);
+  mid.getContext("2d")?.drawImage(small, 0, 0, mid.width, mid.height);
+
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(mid, 0, 0, W, H);
+
+  g.fillStyle = "rgba(255,255,255,0.16)";
+  g.fillRect(0, 0, W, H);
+
+  const sheen = g.createLinearGradient(0, 0, W, H);
+  sheen.addColorStop(0, "rgba(255,255,255,0.40)");
+  sheen.addColorStop(0.45, "rgba(255,255,255,0.05)");
+  sheen.addColorStop(1, "rgba(0,0,0,0.12)");
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, W, H);
+
+  const bloom = g.createRadialGradient(
+    W * 0.22,
+    H * 0.18,
+    0,
+    W * 0.22,
+    H * 0.18,
+    Math.max(W, H) * 0.55,
+  );
+  bloom.addColorStop(0, "rgba(255,255,255,0.35)");
+  bloom.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = bloom;
+  g.fillRect(0, 0, W, H);
+
+  g.strokeStyle = "rgba(255,255,255,0.5)";
+  g.lineWidth = 2 * dpr;
+  g.strokeRect(dpr, dpr, W - 2 * dpr, H - 2 * dpr);
+
+  return glass;
+};
+
+// (re)draw the glass for the frame's current size and split it into squares
+const buildGlass = (st: State) => {
+  const img = st.img;
+  if (!img.complete || !img.naturalWidth) return false;
+
+  const rect = st.frame.getBoundingClientRect();
+  const cw = Math.round(rect.width);
+  const ch = Math.round(rect.height);
+  if (!cw || !ch) return false;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(cw * dpr);
+  const H = Math.round(ch * dpr);
+  st.W = W;
+  st.H = H;
+  st.canvas.width = W;
+  st.canvas.height = H;
+  st.ctx = st.canvas.getContext("2d");
+  st.glass = makeGlass(img, W, H, dpr);
+
+  const cell = Math.max(36, Math.min(72, Math.round(cw / 12)));
+  const cols = Math.ceil(cw / cell);
+  const rows = Math.ceil(ch / cell);
+  // centre the grid so the partial squares are split between opposite edges
+  const ox = (cw - cols * cell) / 2;
+  const oy = (ch - rows * cell) / 2;
+  const xs = Array.from({ length: cols + 1 }, (_, i) =>
+    Math.min(W, Math.max(0, Math.round((ox + i * cell) * dpr))),
+  );
+  const ys = Array.from({ length: rows + 1 }, (_, i) =>
+    Math.min(H, Math.max(0, Math.round((oy + i * cell) * dpr))),
+  );
+
+  st.cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const sw = xs[c + 1] - xs[c];
+      const sh = ys[r + 1] - ys[r];
+      if (sw > 0 && sh > 0) st.cells.push({ sx: xs[c], sy: ys[r], sw, sh, a: 1 });
+    }
+  }
+  return true;
+};
+
+// ---------- drawing ----------
+// one shared ticker, running only while some frame has squares on the move
 const drawing = new Set<State>();
 let ticking = false;
 
 const draw = (st: State) => {
   const ctx = st.ctx;
-  if (!ctx) return;
-  ctx.clearRect(0, 0, st.w, st.h);
-  ctx.fillStyle = st.color;
+  const glass = st.glass;
+  if (!ctx || !glass) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, st.W, st.H);
+
+  let whole = true;
+  for (const c of st.cells) {
+    if (c.a < 0.995) {
+      whole = false;
+      break;
+    }
+  }
+  if (whole) {
+    ctx.drawImage(glass, 0, 0); // one piece, so no seams at rest
+    return;
+  }
+
   for (const c of st.cells) {
     if (c.a < 0.01) continue;
-    // fully solid squares overlap by a hair so no seams show; fading ones sit edge to edge
-    const pad = c.a > 0.98 ? 0.5 : 0;
     ctx.globalAlpha = c.a;
-    ctx.fillRect(c.x - pad, c.y - pad, st.cell + pad * 2, st.cell + pad * 2);
+    ctx.drawImage(glass, c.sx, c.sy, c.sw, c.sh, c.sx, c.sy, c.sw, c.sh);
   }
   ctx.globalAlpha = 1;
 };
@@ -100,51 +222,17 @@ const stopDrawing = (st: State) => {
   }
 };
 
-const buildMask = (st: State) => {
-  const rect = st.frame.getBoundingClientRect();
-  const w = Math.round(rect.width);
-  const h = Math.round(rect.height);
-  if (!w || !h) return false;
-
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cell = Math.max(36, Math.min(72, Math.round(w / 12)));
-  const cols = Math.ceil(w / cell);
-  const rows = Math.ceil(h / cell);
-  // centre the grid so the partial squares are split between opposite edges
-  const ox = Math.round((w - cols * cell) / 2);
-  const oy = Math.round((h - rows * cell) / 2);
-
-  st.w = w;
-  st.h = h;
-  st.cell = cell;
-  st.cells = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      st.cells.push({ x: ox + c * cell, y: oy + r * cell, a: 1 });
-    }
-  }
-
-  st.canvas.width = Math.round(w * dpr);
-  st.canvas.height = Math.round(h * dpr);
-  st.ctx = st.canvas.getContext("2d");
-  st.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return true;
-};
-
-const showCanvas = (st: State) => {
-  st.cover.style.visibility = "hidden";
-  st.canvas.style.visibility = "visible";
-};
-
-const showCover = (st: State) => {
-  st.cover.style.visibility = "visible";
-  st.canvas.style.visibility = "hidden";
-  stopDrawing(st);
+const settle = (st: State) => {
   st.idle = true;
+  stopDrawing(st);
+  if (st.stale) {
+    st.stale = false;
+    if (buildGlass(st)) draw(st);
+  }
 };
 
-// the colour fades away square by square, in random order. nothing scales or moves.
-const dissolve = (st: State, run: number) => {
+// the glass clears square by square, in random order. nothing scales or moves.
+const clear = (st: State, run: number) => {
   startDrawing(st);
   gsap.to(st.cells, {
     a: 0,
@@ -172,7 +260,7 @@ const restore = (st: State, run: number) => {
     onComplete: () => {
       if (st.run !== run) return;
       draw(st);
-      showCover(st);
+      settle(st);
     },
   });
 };
@@ -206,9 +294,10 @@ const ensureEl = (st: State, i: number): Promise<El | null> => {
       el = im;
     }
 
+    // framed, never cropped or stretched: the whole picture sits inside the frame with room around it
     el.setAttribute("aria-hidden", "true");
     el.style.cssText =
-      "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden;opacity:0";
+      "position:absolute;inset:7%;width:86%;height:86%;object-fit:contain;border-radius:6px;visibility:hidden;opacity:0";
     st.stage.append(el);
     st.els[i] = el;
 
@@ -286,44 +375,31 @@ const playSequence = (st: State, run: number) => {
   void show(0);
 };
 
-// reduced motion: no squares, no cycling, just the first item while the frame is active
-const showStatic = async (st: State, run: number) => {
-  const el = await ensureEl(st, 0);
-  if (run !== st.run || !st.on || !el) return;
-  gsap.set(el, { autoAlpha: 1, y: 0, scale: 1 });
-  if (el instanceof HTMLVideoElement) {
-    el.pause();
-    el.currentTime = 0.05;
-  }
-  st.index = 0;
-};
-
-// ---------- on and off ----------
+// ---------- on and off (desktop) ----------
 const activate = (st: State) => {
-  if (st.on) return;
+  if (st.on || !st.ready) return;
   st.on = true;
   st.run++;
   const run = st.run;
+  st.idle = false;
 
   if (reduced()) {
-    st.cover.style.visibility = "hidden";
-    st.canvas.style.visibility = "hidden";
-    st.idle = false;
-    void showStatic(st, run);
+    // no animation: the glass is simply gone while the frame is active, and nothing cycles
+    st.cells.forEach((c) => (c.a = 0));
+    draw(st);
     return;
   }
 
-  // a fresh grid whenever we start from the plain cover, so it always matches the frame's size
-  if (st.idle || !st.cells.length) {
-    if (!buildMask(st)) {
-      st.on = false;
-      return;
-    }
+  clear(st, run);
+
+  if (st.media.length) {
+    // let the glass clear first, then bring the stage up and start the screens
+    st.call = gsap.delayedCall(SEQUENCE_DELAY, () => {
+      if (run !== st.run || !st.on) return;
+      gsap.to(st.stage, { autoAlpha: 1, duration: 0.4, overwrite: true });
+      playSequence(st, run);
+    });
   }
-  st.idle = false;
-  showCanvas(st);
-  dissolve(st, run);
-  playSequence(st, run);
 };
 
 const deactivate = (st: State) => {
@@ -340,35 +416,41 @@ const deactivate = (st: State) => {
     if (!el) continue;
     if (el instanceof HTMLVideoElement) el.onended = null;
     gsap.killTweensOf(el);
-    if (reduced()) {
-      gsap.set(el, { autoAlpha: 0 });
-      if (el instanceof HTMLVideoElement) el.pause();
-    } else {
-      gsap.to(el, {
-        autoAlpha: 0,
-        duration: 0.25,
-        overwrite: true,
-        onComplete: () => {
-          if (st.run !== run) return; // it has been woken up again since
-          if (el instanceof HTMLVideoElement) {
-            el.pause();
-            el.currentTime = 0;
-          }
-        },
-      });
-    }
   }
 
-  if (reduced() || st.idle) {
-    showCover(st);
+  const hideMedia = () => {
+    if (st.run !== run) return; // it has been woken up again since
+    for (const el of st.els) {
+      if (!el) continue;
+      gsap.set(el, { autoAlpha: 0 });
+      if (el instanceof HTMLVideoElement) {
+        el.pause();
+        el.currentTime = 0;
+      }
+    }
+  };
+
+  if (reduced()) {
+    st.cells.forEach((c) => (c.a = 1));
+    draw(st);
+    gsap.set(st.stage, { autoAlpha: 0 });
+    hideMedia();
+    settle(st);
     return;
   }
+
+  gsap.to(st.stage, {
+    autoAlpha: 0,
+    duration: 0.25,
+    overwrite: true,
+    onComplete: hideMedia,
+  });
   restore(st, run);
 };
 
-// start fetching the first item shortly before a frame comes into view
+// start fetching the first item shortly before a frame comes into view (not on touch devices)
 const warm = (st: State) => {
-  if ((navigator as any).connection?.saveData) return;
+  if (coarse() || (navigator as any).connection?.saveData) return;
   void ensureEl(st, 0);
 };
 
@@ -393,7 +475,11 @@ const findFrame = (host: HTMLElement) => {
 
 const setup = (host: HTMLElement) => {
   const frame = findFrame(host);
-  if (!frame) return;
+  const img = frame?.querySelector("img") ?? host.querySelector("img");
+  if (!frame || !img) {
+    host.dataset.rfReady = "true";
+    return;
+  }
 
   let media: MediaItem[] = [];
   try {
@@ -401,46 +487,89 @@ const setup = (host: HTMLElement) => {
   } catch {
     media = [];
   }
-  const color = host.dataset.color || "#ddd";
 
   // the layers sit on top of whatever is already in the frame, and take no part in layout
   const layer = (el: HTMLElement, extra = "") => {
     el.style.cssText = `position:absolute;inset:0;width:100%;height:100%;pointer-events:none;${extra}`;
+    el.setAttribute("aria-hidden", "true");
     return el;
   };
-  const stage = layer(document.createElement("div"));
-  const cover = layer(document.createElement("div"), `background:${color};`);
-  const canvas = layer(document.createElement("canvas"), "visibility:hidden;") as HTMLCanvasElement;
-  cover.setAttribute("aria-hidden", "true");
-  canvas.setAttribute("aria-hidden", "true");
-  stage.setAttribute("aria-hidden", "true");
+  // the stage is where the screens play. it wears the frame's own background, so they sit framed
+  const stage = layer(
+    document.createElement("div"),
+    "background-color:inherit;visibility:hidden;opacity:0;",
+  );
+  const canvas = layer(document.createElement("canvas")) as HTMLCanvasElement;
   if (getComputedStyle(frame).position === "static") frame.style.position = "relative";
-  frame.append(stage, cover, canvas);
+  frame.append(stage, canvas);
 
   const st: State = {
     frame,
+    img,
     stage,
-    cover,
     canvas,
     ctx: null,
+    glass: null,
+    W: 0,
+    H: 0,
     media,
-    color,
     els: [],
     loading: new Map(),
     cells: [],
-    cell: 48,
-    w: 0,
-    h: 0,
+    ready: false,
+    idle: true,
+    stale: false,
     run: 0,
     on: false,
-    idle: true,
     index: -1,
     call: null,
+    rz: undefined,
   };
   states.add(st);
   byEl.set(frame, st);
 
-  // mouse and pen: hover. touch is handled by the observer below
+  // draw the glass as soon as the picture is there; only then does the picture un-hide
+  const ready = () => {
+    if (buildGlass(st)) {
+      st.ready = true;
+      st.idle = true;
+      draw(st);
+    }
+    host.dataset.rfReady = "true";
+  };
+  if (img.complete && img.naturalWidth) ready();
+  else {
+    img.addEventListener("load", ready, { once: true });
+    img.addEventListener(
+      "error",
+      () => {
+        host.dataset.rfReady = "true";
+      },
+      { once: true },
+    );
+  }
+
+  // keep the glass matched to the frame when the window or layout changes
+  const ro = new ResizeObserver(() => {
+    window.clearTimeout(st.rz);
+    st.rz = window.setTimeout(() => {
+      if (!st.ready) {
+        if (buildGlass(st)) {
+          st.ready = true;
+          st.idle = true;
+          draw(st);
+        }
+      } else if (st.idle) {
+        if (buildGlass(st)) draw(st);
+      } else {
+        st.stale = true;
+      }
+    }, 120);
+  });
+  ro.observe(frame);
+  observers.add(ro);
+
+  // mouse and pen: hover. touch never clears the glass
   frame.addEventListener("pointerenter", (e) => {
     if (e.pointerType === "touch") return;
     activate(st);
@@ -450,8 +579,8 @@ const setup = (host: HTMLElement) => {
     deactivate(st);
   });
 
-  // keyboard: the frame wakes when a link in the card gets keyboard focus (the picture itself is
-  // not a link in your card, so any link inside it counts)
+  // keyboard: the frame clears when a link in the card gets keyboard focus (the picture itself
+  // is not a link in your card, so any link inside it counts)
   const trigger = frame.closest("a") ?? host;
   trigger.addEventListener("focusin", (e) => {
     const target = e.target as Element;
@@ -471,29 +600,13 @@ const setup = (host: HTMLElement) => {
     { rootMargin: "600px 0px" },
   );
   warmIO.observe(frame);
-
-  // touch has no hover: wake the frame when it is mostly visible, rest it when it is not.
-  // whether this device is touch is checked at the moment it fires, not once at load.
-  touchIO ??= new IntersectionObserver(
-    (entries) => {
-      if (!coarse()) return;
-      for (const e of entries) {
-        const s = byEl.get(e.target);
-        if (!s) continue;
-        if (e.intersectionRatio >= 0.6) activate(s);
-        else if (e.intersectionRatio < 0.25) deactivate(s);
-      }
-    },
-    { threshold: [0, 0.25, 0.6] },
-  );
-  touchIO.observe(frame);
 };
 
 const init = () => {
   document.querySelectorAll<HTMLElement>("[data-rf-card]").forEach((host) => {
-    if (host.dataset.rfReady) return;
+    if (host.dataset.rfSetup) return;
+    host.dataset.rfSetup = "true";
     setup(host);
-    host.dataset.rfReady = "true"; // also un-hides the card image (see the page's style)
   });
 };
 
@@ -501,8 +614,10 @@ const init = () => {
 const teardown = () => {
   states.forEach((st) => {
     gsap.killTweensOf(st.cells);
+    gsap.killTweensOf(st.stage);
     st.els.forEach((el) => el && gsap.killTweensOf(el));
     st.call?.kill();
+    window.clearTimeout(st.rz);
   });
   states.clear();
   drawing.clear();
@@ -510,10 +625,10 @@ const teardown = () => {
     gsap.ticker.remove(tick);
     ticking = false;
   }
+  observers.forEach((o) => o.disconnect());
+  observers.clear();
   warmIO?.disconnect();
-  touchIO?.disconnect();
   warmIO = null;
-  touchIO = null;
 };
 
 document.addEventListener("astro:page-load", init);
