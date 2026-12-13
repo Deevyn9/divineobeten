@@ -9,6 +9,50 @@ const projects = allProjects.sort(
   (a: CollectionEntry<"projects">, b: CollectionEntry<"projects">) =>
     (a.data.order ?? 99) - (b.data.order ?? 99),
 );
+
+// Each project's reveal: a mask colour and a media sequence.
+//   color         optional in a project's frontmatter, otherwise it takes one from the palette below
+//   previewMedia  optional in a project's frontmatter: [{ src, type?, alt?, hold? }, ...]
+//                 otherwise the sequence is the project's other screens (or its image, if it has none).
+//                 the cover image is what sits under the mask, so it is what the dissolve reveals first
+const palette = [
+  "#F3E7A6",
+  "#CFE0D2",
+  "#C9D6F2",
+  "#F2C9B8",
+  "#E7D6C4",
+  "#D6CBF1",
+  "#F3CAD6",
+  "#BEDDF2",
+  "#D8D9DE",
+];
+
+type Item = {
+  src: string;
+  type?: "image" | "video";
+  alt?: string;
+  hold?: number;
+};
+
+const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
+
+const sequence = (p: CollectionEntry<"projects">) => {
+  const custom = (p.data as { previewMedia?: Item[] }).previewMedia;
+  const list: Item[] = custom?.length
+    ? custom
+    : (p.data.images?.length ? p.data.images : [p.data.image])
+        .filter(Boolean)
+        .map((src) => ({ src }));
+  return list.map((m) => ({
+    type: m.type ?? (isVideo(m.src) ? "video" : "image"),
+    src: m.src,
+    alt: m.alt ?? p.data.title,
+    hold: m.hold,
+  }));
+};
+
+const colorFor = (p: CollectionEntry<"projects">, i: number) =>
+  (p.data as { color?: string }).color ?? palette[i % palette.length];
 ---
 
 <Layout title="Divine's Projects">
@@ -20,16 +64,13 @@ const projects = allProjects.sort(
           href="/"
           class="group inline-flex items-center gap-1 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200"
         >
-          <span
-            class="group-hover:-translate-x-0.5 transition-transform duration-200"
-            >←</span
-          >
+          <span class="group-hover:-translate-x-0.5 transition-transform duration-200">
+            ←
+          </span>
           Back Home
         </a>
 
-        <p
-          class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-2"
-        >
+        <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-2">
           All Work ({projects.length})
         </p>
       </div>
@@ -45,10 +86,14 @@ const projects = allProjects.sort(
       </div>
     </div>
 
-    <!-- Grid -->
+    <!-- Grid. Each card sits in a wrapper that tells the reveal script its colour and media. -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
-      {
-        projects.map((project) => (
+      {projects.map((project, i) => (
+        <div
+          data-rf-card
+          data-color={colorFor(project, i)}
+          data-media={JSON.stringify(sequence(project))}
+        >
           <ProjectCard
             title={project.data.title}
             category={project.data.category}
@@ -61,8 +106,26 @@ const projects = allProjects.sort(
             caseStudy={project.data.caseStudy ?? true}
             order={project.data.order}
           />
-        ))
-      }
+        </div>
+      ))}
     </div>
   </main>
 </Layout>
+
+<style is:global>
+  /* the picture waits for its mask: hidden until the reveal script has attached (and always
+     shown again after 1.5s, so a script failure can never leave a card empty) */
+  [data-rf-card]:not([data-rf-ready]) img {
+    opacity: 0;
+    animation: rf-failsafe 0s 1.5s forwards;
+  }
+  @keyframes rf-failsafe {
+    to {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  import "../../scripts/revealFrame";
+</script>
