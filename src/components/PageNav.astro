@@ -1,0 +1,108 @@
+---
+// The trail at the top of every inner page: home / projects / project name, with the page's own
+// name on a bold sticker at the far right.
+//
+//   <PageNav tone="projects" label="Projects" crumbs={[{ label: "Projects" }]} />
+//   <PageNav
+//     tone="projects"
+//     label={title}
+//     crumbs={[{ label: "Projects", href: "/projects" }, { label: title }]}
+//   />
+//
+// "Home" is added for you. Every crumb except the last needs an href; the last is the current page.
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+type Tone = "projects" | "lab" | "notes" | "about";
+
+interface Props {
+  crumbs: Crumb[];
+  /** the page's name, written on the sticker at the far right */
+  label: string;
+  /** which colour the sticker wears */
+  tone?: Tone;
+}
+
+const { crumbs, label, tone = "projects" } = Astro.props;
+
+// One vivid colour per section. They are bright and similar in weight, so they read as a family,
+// and the sticker always carries near-black text, so it is just as legible in light and dark mode.
+// A page inside a section wears that section's colour.
+const tones: Record<Tone, string> = {
+  projects: "#FFB454", // tangerine
+  lab: "#C8F135", // lime
+  notes: "#B69CFF", // violet
+  about: "#5CC8FF", // sky
+};
+const color = tones[tone];
+---
+
+<nav
+  aria-label="Breadcrumb"
+  class="mb-10 flex items-center justify-between gap-4"
+>
+  <ol class="flex min-w-0 items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted">
+    <li class="shrink-0">
+      {crumbs.length ? (
+        <a href="/" class="transition-colors duration-200 hover:text-fg">
+          Home
+        </a>
+      ) : (
+        <span aria-current="page" class="text-fg">
+          Home
+        </span>
+      )}
+    </li>
+    {crumbs.map((crumb, i) => {
+      const last = i === crumbs.length - 1;
+      return (
+        <li
+          class:list={[
+            "flex items-center gap-2",
+            last ? "min-w-0" : "shrink-0",
+          ]}
+        >
+          <span aria-hidden="true" class="opacity-50">
+            /
+          </span>
+          {last || !crumb.href ? (
+            <span
+              aria-current={last ? "page" : undefined}
+              class="truncate text-fg"
+            >
+              {crumb.label}
+            </span>
+          ) : (
+            <a
+              href={crumb.href}
+              class="transition-colors duration-200 hover:text-fg"
+            >
+              {crumb.label}
+            </a>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+
+  <!-- the sticker: bold lettering on a vivid fill, inked outline and a hard shadow, set a touch crooked -->
+  <span
+    class="page-chip min-w-0 max-w-[55%] shrink-0 -rotate-2 truncate font-display text-sm font-bold tracking-tight md:text-base"
+    style={`--chip:${color}`}
+  >
+    {label}
+  </span>
+</nav>
+
+<style>
+  .page-chip {
+    padding: 0.4rem 0.9rem;
+    border-radius: 0.5rem;
+    background: var(--chip);
+    color: #0b0b0c;
+    border: 1.5px solid var(--fg);
+    box-shadow: 3px 3px 0 var(--fg);
+  }
+</style>
