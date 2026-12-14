@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
+import PageNav from "../../components/PageNav.astro";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
@@ -32,21 +33,16 @@ const {
 
 <Layout title={`Dive deeper in my work on ${title}`}>
   <main class="mx-auto text-muted w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
-    <!-- Back link -->
-    <a
-      href="/projects"
-      class="inline-flex items-center gap-1 font-display text-xs
-    uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors
-    duration-200 mb-12"
-    >
-      ← All Projects
-    </a>
+    <!-- Trail: home / projects / this project -->
+    <PageNav
+      tone="projects"
+      label={title}
+      crumbs={[{ label: "Projects", href: "/projects" }, { label: title }]}
+    />
 
     <!-- Header -->
     <div class="mb-8">
-      <p
-        class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3"
-      >
+      <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
         {category} — {year}
       </p>
       <h1 class="text-3xl md:text-5xl text-fg font-normal mb-4 max-w-3xl">
@@ -58,27 +54,23 @@ const {
     <!-- Tags + links -->
     <div class="flex flex-wrap items-center justify-between gap-4 mb-12">
       <div class="flex flex-wrap gap-2">
-        {
-          tags.map((tag) => (
-            <span class="font-display text-xs px-3 py-1 border border-border text-muted">
-              {tag}
-            </span>
-          ))
-        }
+        {tags.map((tag) => (
+          <span class="font-display text-xs px-3 py-1 border border-border text-muted">
+            {tag}
+          </span>
+        ))}
       </div>
       <div class="flex items-center gap-4">
-        {
-          live && (
-            <a
-              href={live}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
-            >
-              Live ↗
-            </a>
-          )
-        }
+        {live && (
+          <a
+            href={live}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
+          >
+            Live ↗
+          </a>
+        )}
       </div>
     </div>
 
@@ -103,48 +95,42 @@ const {
       <!-- Sidebar -->
       <aside class="flex flex-col gap-8 lg:pt-1">
         <div>
-          <p
-            class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3"
-          >
+          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
             Category
           </p>
           <p class="text-sm">{category}</p>
         </div>
         <div>
-          <p
-            class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3"
-          >
+          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
             Year
           </p>
           <p class="text-sm">{year}</p>
         </div>
         <div>
-          <p
-            class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3"
-          >
+          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
             Stack
           </p>
           <div class="flex flex-col gap-1">
-            {tags.map((tag) => <p class="text-sm">{tag}</p>)}
+            {tags.map((tag) => (
+              <p class="text-sm">{tag}</p>
+            ))}
           </div>
         </div>
-        {
-          live && (
-            <div>
-              <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-                Live
-              </p>
-              <a
-                href={live}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-sm hover:underline underline-offset-4"
-              >
-                View site ↗
-              </a>
-            </div>
-          )
-        }
+        {live && (
+          <div>
+            <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
+              Live
+            </p>
+            <a
+              href={live}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm hover:underline underline-offset-4"
+            >
+              View site ↗
+            </a>
+          </div>
+        )}
       </aside>
     </div>
 
@@ -152,23 +138,21 @@ const {
     <p class="font-display text-sm text-muted mb-2 mt-5 italic">
       Selected Screens
     </p>
-    {
-      images && images.length > 0 && (
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-          {images.map((img, i) => (
-            <div class="w-full bg-bg2/50 p-5 overflow-hidden">
-              <img
-                src={img}
-                alt={`${title} screenshot ${i + 1}`}
-                class="w-full h-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          ))}
-        </div>
-      )
-    }
+    {images && images.length > 0 && (
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
+        {images.map((img, i) => (
+          <div class="w-full bg-bg2/50 p-5 overflow-hidden">
+            <img
+              src={img}
+              alt={`${title} screenshot ${i + 1}`}
+              class="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
+    )}
 
     <!-- Back Home -->
     <div class="border-t border-border pt-12">
@@ -176,10 +160,9 @@ const {
         href="/"
         class="group inline-flex items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200"
       >
-        <span
-          class="group-hover:-translate-x-0.5 transition-transform duration-200"
-          >←</span
-        >
+        <span class="group-hover:-translate-x-0.5 transition-transform duration-200">
+          ←
+        </span>
         Back Home
       </a>
     </div>
