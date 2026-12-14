@@ -43,8 +43,8 @@ type State = {
   call: gsap.core.Tween | null;
 };
 
-const IMAGE_HOLD = 3; // seconds each image stays before cutting to the next
-const VIDEO_CAP = 6; // longest a video plays before the sequence moves on
+const IMAGE_HOLD = 1.4; // seconds each image stays before cutting to the next
+const VIDEO_CAP = 4; // longest a video plays before the sequence moves on
 const SEQUENCE_DELAY = 0.7; // let the blur fade before the screens start
 
 const reduced = () =>
@@ -270,7 +270,7 @@ const setup = (host: HTMLElement) => {
   // underneath is never seen for a moment before the blur arrives.
   const glass = layer(
     document.createElement("div"),
-    "overflow:hidden;background-color:inherit;display:grid;place-items:center;",
+    "overflow:hidden;background-color:inherit;",
   );
 
   const blur = new Image();
@@ -290,7 +290,7 @@ const setup = (host: HTMLElement) => {
   const name = document.createElement("span");
   name.textContent = host.dataset.title ?? "";
   name.style.cssText =
-    'position:relative;max-width:90%;padding:0 0.5rem;text-align:center;color:#fff;font-family:"Satisfy",serif;font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.1;text-shadow:0 2px 20px rgba(0,0,0,0.35);';
+    'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:90%;text-align:center;color:#fff;font-family:"Satisfy",serif;font-size:clamp(1.25rem,2.6vw,1.75rem);line-height:1.1;text-shadow:0 2px 16px rgba(0,0,0,0.35);';
 
   glass.append(blur, tint, name);
 
