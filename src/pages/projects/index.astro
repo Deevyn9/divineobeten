@@ -38,6 +38,11 @@ const sequence = (p: CollectionEntry<"projects">) => {
 ---
 
 <Layout title="Divine's Projects">
+  <!-- the script lettering written on each project's blur -->
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Satisfy&display=swap"
+  />
   <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
     <!-- Header -->
     <div class="mb-10">
@@ -71,7 +76,11 @@ const sequence = (p: CollectionEntry<"projects">) => {
     <!-- Grid. Each card sits in a wrapper that tells the glass script what to play. -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-20">
       {projects.map((project) => (
-        <div data-rf-card data-media={JSON.stringify(sequence(project))}>
+        <div
+          data-rf-card
+          data-title={project.data.title}
+          data-media={JSON.stringify(sequence(project))}
+        >
           <ProjectCard
             title={project.data.title}
             category={project.data.category}
@@ -91,6 +100,13 @@ const sequence = (p: CollectionEntry<"projects">) => {
 </Layout>
 
 <style is:global>
+  /* the cover picture sits at its natural size behind the glass: no resting zoom, and none on hover */
+  [data-rf-card] img {
+    transform: none !important;
+    scale: none !important;
+    transition: none !important;
+  }
+
   /* the picture waits for its glass: hidden until the script has drawn it (and always shown
      again after 1.5s, so a script failure can never leave a card empty) */
   [data-rf-card]:not([data-rf-ready]) img {
