@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import ProjectCard from "../../components/ProjectCard.astro";
+import PageNav from "../../components/PageNav.astro";
 
 const allProjects = await getCollection("projects");
 const projects = allProjects.sort(
@@ -46,25 +47,18 @@ const sequence = (p: CollectionEntry<"projects">) => {
   <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
     <!-- Header -->
     <div class="mb-10">
-      <div class="mb-10 flex justify-between items-center">
-        <a
-          href="/"
-          class="group inline-flex items-center gap-1 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200"
-        >
-          <span class="group-hover:-translate-x-0.5 transition-transform duration-200">
-            ←
-          </span>
-          Back Home
-        </a>
-
-        <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-2">
-          All Work ({projects.length})
-        </p>
-      </div>
+      <PageNav
+        tone="projects"
+        label="Projects"
+        crumbs={[{ label: "Projects" }]}
+      />
 
       <!-- Intro -->
       <div class="">
-        <p class="font-display text-xl text-fg">Selected Work</p>
+        <p class="font-display text-xl text-fg">
+          Selected Work
+          <span class="ml-1 text-xs text-muted">({projects.length})</span>
+        </p>
 
         <p class="max-w-2xl text-sm leading-relaxed text-muted">
           A selection of thoughtful digital products designed and engineered
