@@ -15,7 +15,7 @@ interface Crumb {
   label: string;
   href?: string;
 }
-type Tone = "projects" | "lab" | "notes" | "about";
+type Tone = "projects" | "craft" | "notes" | "about";
 
 interface Props {
   crumbs: Crumb[];
@@ -32,7 +32,7 @@ const { crumbs, label, tone = "projects" } = Astro.props;
 // A page inside a section wears that section's colour.
 const tones: Record<Tone, string> = {
   projects: "#FFB454", // tangerine
-  lab: "#C8F135", // lime
+  craft: "#C8F135", // lime
   notes: "#B69CFF", // violet
   about: "#5CC8FF", // sky
 };
