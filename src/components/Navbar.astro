@@ -10,7 +10,7 @@ const isHome = Astro.url.pathname === "/";
 // set it to false once the page exists and the link switches back on.
 const links = [
   { label: "Work", href: "/projects", type: "page", locked: false },
-  { label: "Him", href: "#about", type: "section", locked: false },
+  { label: "Him", href: "/about", type: "page", locked: false },
   { label: "Notes", href: "/notes", type: "page", locked: true },
   { label: "Craft", href: "/explorations", type: "page", locked: false },
   { label: "Contact", href: "#contact", type: "section", locked: false },
