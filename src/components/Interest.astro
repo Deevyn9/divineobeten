@@ -1,0 +1,334 @@
+---
+// A word in the About copy that has its own squiggle underneath it. Hover it (or tap it on a
+// phone) and a small cluster of things related to it pops up above the word.
+//
+//   <Interest kind="music">music</Interest>
+//
+// Each kind has its own underline shape and its own set of pop-ups. The pop-ups are small drawings
+// by default; to use your own pictures, give an item a `src` instead of an `svg`
+// (e.g. { src: "/about/music-1.webp", ...position }).
+
+type Kind = "music" | "anime" | "gym" | "running";
+
+interface Props {
+  kind: Kind;
+}
+
+const { kind } = Astro.props;
+
+interface Item {
+  svg?: string;
+  src?: string;
+  x: number; // px from the middle of the word, to the left of it when negative
+  y: number; // px above the word
+  r: number; // tilt in degrees
+}
+
+// a drawing: inked outline, flat colour, drawn on a 64 x 64 grid
+const draw = (inner: string) =>
+  `<svg viewBox="0 0 64 64" width="100%" height="100%" fill="none" stroke="#0b0b0c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${inner}</svg>`;
+
+const sets: Record<Kind, Item[]> = {
+  music: [
+    {
+      svg: draw(
+        `<path d="M12 40V32a20 20 0 0 1 40 0v8"/><rect x="8" y="38" width="10" height="16" rx="4" fill="#B69CFF"/><rect x="46" y="38" width="10" height="16" rx="4" fill="#B69CFF"/>`,
+      ),
+      x: -78,
+      y: 2,
+      r: -12,
+    },
+    {
+      svg: draw(
+        `<circle cx="32" cy="32" r="26" fill="#1c1c21"/><circle cx="32" cy="32" r="9.5" fill="#B69CFF"/><circle cx="32" cy="32" r="2.2" fill="#fff" stroke="none"/><path d="M14 30a18 18 0 0 1 18-16" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`,
+      ),
+      x: -26,
+      y: 20,
+      r: 4,
+    },
+    {
+      svg: draw(
+        `<path d="M24 46V18l24-6v28"/><path d="M24 26l24-6" stroke-width="4"/><ellipse cx="18.5" cy="47" rx="7" ry="5.2" fill="#B69CFF"/><ellipse cx="42.5" cy="41" rx="7" ry="5.2" fill="#B69CFF"/>`,
+      ),
+      x: 26,
+      y: 4,
+      r: 13,
+    },
+  ],
+  anime: [
+    {
+      svg: draw(
+        `<path d="M32 4l6.5 21.5L60 32l-21.5 6.5L32 60l-6.5-21.5L4 32l21.5-6.5z" fill="#FF8FB8"/>`,
+      ),
+      x: -78,
+      y: 2,
+      r: -12,
+    },
+    {
+      svg: draw(
+        `<path d="M60 32L46.8 38.1 51.8 51.8 38.1 46.8 32 60 25.9 46.8 12.2 51.8 17.2 38.1 4 32 17.2 25.9 12.2 12.2 25.9 17.2 32 4 38.1 17.2 51.8 12.2 46.8 25.9Z" fill="#FFE27A"/><path d="M32 21v13" stroke-width="5"/><circle cx="32" cy="42" r="2.8" fill="#0b0b0c"/>`,
+      ),
+      x: -26,
+      y: 20,
+      r: 4,
+    },
+    {
+      svg: draw(
+        `<path d="M10 14h44a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H30l-12 10v-10h-8a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" fill="#fff"/><path d="M26 25a6 6 0 1 1 8 5.5c-2 1-2 2-2 4"/><circle cx="32" cy="40" r="1.6" fill="#0b0b0c" stroke="none"/>`,
+      ),
+      x: 26,
+      y: 4,
+      r: 13,
+    },
+  ],
+  gym: [
+    {
+      svg: draw(
+        `<circle cx="32" cy="32" r="26" fill="#FFB454"/><circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="5" fill="#fff"/>`,
+      ),
+      x: -78,
+      y: 2,
+      r: -12,
+    },
+    {
+      svg: draw(
+        `<path d="M21 28v-6a11 11 0 0 1 22 0v6"/><circle cx="32" cy="41" r="17" fill="#FFB454"/><circle cx="32" cy="41" r="6"/>`,
+      ),
+      x: -26,
+      y: 20,
+      r: 4,
+    },
+    {
+      svg: draw(
+        `<rect x="2" y="19" width="9" height="26" rx="3" fill="#FFB454"/><rect x="11" y="24" width="6" height="16" rx="2" fill="#FFB454"/><rect x="17" y="29.5" width="30" height="5" rx="2" fill="#fff"/><rect x="47" y="24" width="6" height="16" rx="2" fill="#FFB454"/><rect x="53" y="19" width="9" height="26" rx="3" fill="#FFB454"/>`,
+      ),
+      x: 26,
+      y: 4,
+      r: 13,
+    },
+  ],
+  running: [
+    {
+      svg: draw(`<path d="M38 4L14 36h15l-5 24 26-34H34z" fill="#C8F135"/>`),
+      x: -78,
+      y: 2,
+      r: -12,
+    },
+    {
+      svg: draw(
+        `<rect x="27" y="4" width="10" height="6" rx="2" fill="#fff"/><path d="M32 10v6"/><path d="M47 16l4-4"/><circle cx="32" cy="38" r="21" fill="#C8F135"/><path d="M32 38V26"/><path d="M32 38l8 5"/><circle cx="32" cy="38" r="2" fill="#0b0b0c"/>`,
+      ),
+      x: -26,
+      y: 20,
+      r: 4,
+    },
+    {
+      svg: draw(
+        `<path d="M18 4h10l6 18H24z" fill="#5CC8FF"/><path d="M46 4H36l-6 18h10z" fill="#FF8FB8"/><circle cx="32" cy="42" r="16" fill="#C8F135"/><path d="M32 33l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff" stroke-width="1.8"/>`,
+      ),
+      x: 26,
+      y: 4,
+      r: 13,
+    },
+  ],
+};
+
+const items = sets[kind];
+---
+
+<span
+  class={`interest sq-${kind}`}
+  data-interest={kind}
+  data-sound
+  tabindex="0"
+>
+  <slot />
+  <span class="pop" aria-hidden="true">
+    {items.map((it) => (
+      <span
+        class="pop-item"
+        data-pop-item
+        data-r={it.r}
+        style={`--x:${it.x}px;--y:${it.y}px`}
+      >
+        {it.src ? (
+          <img src={it.src} alt="" class="h-full w-full object-contain" />
+        ) : (
+          <Fragment set:html={it.svg} />
+        )}
+      </span>
+    ))}
+  </span>
+</span>
+
+<style>
+  .interest {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.2em;
+    color: var(--fg);
+    outline: none;
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+  }
+
+  /* four underlines, four shapes: a smooth wave, a sharp zigzag, a square wave, a dotted wave */
+  .sq-music {
+    --tile: 0.72em;
+    background-size: auto 0.36em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cpath d='M0 4 Q4 0 8 4 T16 4' fill='none' stroke='%238B6CFF' stroke-width='1.8'/%3E%3C/svg%3E");
+  }
+  .sq-anime {
+    --tile: 0.54em;
+    background-size: auto 0.36em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M0 4 L3 0.8 L9 7.2 L12 4' fill='none' stroke='%23FF5C9A' stroke-width='1.8' stroke-linejoin='miter'/%3E%3C/svg%3E");
+  }
+  .sq-gym {
+    --tile: 0.8em;
+    background-size: auto 0.4em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M0 8 H5 V2 H15 V8 H20' fill='none' stroke='%23FF9A2E' stroke-width='2.2' stroke-linejoin='miter'/%3E%3C/svg%3E");
+  }
+  .sq-running {
+    --tile: 0.72em;
+    background-size: auto 0.36em;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cg fill='%231FC77A'%3E%3Ccircle cx='1' cy='2.85' r='1.1'/%3E%3Ccircle cx='3' cy='1.25' r='1.1'/%3E%3Ccircle cx='5' cy='1.25' r='1.1'/%3E%3Ccircle cx='7' cy='2.85' r='1.1'/%3E%3Ccircle cx='9' cy='5.15' r='1.1'/%3E%3Ccircle cx='11' cy='6.75' r='1.1'/%3E%3Ccircle cx='13' cy='6.75' r='1.1'/%3E%3Ccircle cx='15' cy='5.15' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* on hover the squiggle starts to travel, one tile at a time */
+  @keyframes squiggle-run {
+    to {
+      background-position-x: var(--tile);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .interest:hover,
+    .interest:focus-visible {
+      animation: squiggle-run 0.7s linear infinite;
+    }
+  }
+
+  /* the pop-ups hang from a point in the middle of the top edge of the word */
+  .pop {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .pop-item {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--y);
+    width: 2.75rem;
+    height: 2.75rem;
+    transform-origin: 50% 100%;
+  }
+  @media (min-width: 768px) {
+    .pop-item {
+      width: 3.25rem;
+      height: 3.25rem;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  type Wired = { open: boolean; show: () => void; hide: () => void };
+  const wired = new Set<Wired>();
+  let outsideBound = false;
+
+  const init = () => {
+    wired.clear();
+
+    document.querySelectorAll<HTMLElement>("[data-interest]").forEach((el) => {
+      if (el.dataset.bound) return;
+      el.dataset.bound = "true";
+
+      const items = Array.from(
+        el.querySelectorAll<HTMLElement>("[data-pop-item]"),
+      );
+      // resting: hidden, small, and already tilted the way each one will sit
+      gsap.set(items, {
+        autoAlpha: 0,
+        scale: 0.3,
+        y: 10,
+        rotation: (_i: number, t: Element) =>
+          Number((t as HTMLElement).dataset.r ?? 0),
+      });
+
+      const w: Wired = {
+        open: false,
+        show() {
+          if (w.open) return;
+          w.open = true;
+          gsap.to(items, {
+            autoAlpha: 1,
+            scale: 1,
+            y: 0,
+            duration: reduced() ? 0 : 0.5,
+            ease: "back.out(2.2)",
+            stagger: { each: 0.06, from: "center" },
+            overwrite: true,
+          });
+        },
+        hide() {
+          if (!w.open) return;
+          w.open = false;
+          gsap.to(items, {
+            autoAlpha: 0,
+            scale: 0.4,
+            y: 8,
+            duration: reduced() ? 0 : 0.18,
+            ease: "power2.in",
+            stagger: 0.02,
+            overwrite: true,
+          });
+        },
+      };
+      wired.add(w);
+
+      // mouse and pen: hover
+      el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "touch") w.show();
+      });
+      el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "touch") w.hide();
+      });
+
+      // keyboard: focus
+      el.addEventListener("focus", () => {
+        if (el.matches(":focus-visible")) w.show();
+      });
+      el.addEventListener("blur", () => w.hide());
+
+      // touch: tap to open, tap again to close; opening one closes the others
+      el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        if (w.open) w.hide();
+        else {
+          wired.forEach((o) => o !== w && o.hide());
+          w.show();
+        }
+      });
+    });
+
+    // a tap anywhere else closes whatever is open
+    if (!outsideBound) {
+      outsideBound = true;
+      document.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        if ((e.target as Element).closest("[data-interest]")) return;
+        wired.forEach((o) => o.hide());
+      });
+    }
+  };
+
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>
