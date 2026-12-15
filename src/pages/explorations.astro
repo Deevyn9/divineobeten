@@ -151,7 +151,7 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     <div class="flex flex-col gap-10 lg:gap-20">
       {explorations.map((exp) => (
         <div id={exp.slug} class="flex scroll-mt-24 flex-col gap-4">
-          <div class="relative w-full md:aspect-16/7 bg-bg2 overflow-hidden p-5 md:py-10 md:px-7">
+          <div class="relative w-full aspect-[16/10] md:aspect-16/7 bg-bg2 overflow-hidden p-5 md:py-10 md:px-7">
             <video
               muted
               autoplay
@@ -352,15 +352,29 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     });
 
     // the page is "locked" from the tap until it stops moving (no scroll for 160ms, or 3s at most)
+    let pendingId = "";
     const release = () => {
       locked = false;
       window.clearTimeout(idleTimer);
       window.clearTimeout(capTimer);
       window.removeEventListener("scroll", whileLocked);
     };
+    // when the page has stopped, make sure it really landed on the tapped exploration. if
+    // something above it changed height on the way (a video loading), put it right
+    const settle = () => {
+      const id = pendingId;
+      pendingId = "";
+      release();
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      const want = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      if (Math.abs(target.getBoundingClientRect().top - want) > 8) {
+        target.scrollIntoView({ block: "start" });
+      }
+    };
     function whileLocked() {
       window.clearTimeout(idleTimer);
-      idleTimer = window.setTimeout(release, 160);
+      idleTimer = window.setTimeout(settle, 160);
     }
 
     // clicking a link scrolls to its exploration, and the line goes straight to that link
@@ -372,9 +386,10 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
 
       release();
       locked = true;
+      pendingId = target.id;
       window.addEventListener("scroll", whileLocked, { passive: true });
-      idleTimer = window.setTimeout(release, 400); // covers a tap that doesn't need to scroll
-      capTimer = window.setTimeout(release, 3000);
+      idleTimer = window.setTimeout(settle, 400); // covers a tap that doesn't need to scroll
+      capTimer = window.setTimeout(settle, 3000);
 
       setActive(target.id);
       target.scrollIntoView({ behavior: "smooth", block: "start" });
