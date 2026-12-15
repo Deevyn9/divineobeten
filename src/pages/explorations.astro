@@ -283,6 +283,11 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
       nav.querySelectorAll<HTMLElement>("[data-craft-link]"),
     );
     let current = links[0]?.dataset.craftLink ?? "";
+    // while a tapped link is scrolling the page to its exploration, the observer below must stay
+    // quiet: it would otherwise light every exploration the page passes on the way
+    let locked = false;
+    let idleTimer: number | undefined;
+    let capTimer: number | undefined;
 
     // clouds only where there is more to scroll to
     const edges = () => {
@@ -333,7 +338,11 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     // the link for whichever exploration is in the middle of the screen is the active one
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+        if (locked) return;
+        for (const e of entries) {
+          if (e.isIntersecting && e.target.id !== current)
+            setActive(e.target.id);
+        }
       },
       { rootMargin: "-40% 0px -55% 0px" },
     );
@@ -342,14 +351,33 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
       if (target) io.observe(target);
     });
 
-    // clicking a link scrolls to its exploration
+    // the page is "locked" from the tap until it stops moving (no scroll for 160ms, or 3s at most)
+    const release = () => {
+      locked = false;
+      window.clearTimeout(idleTimer);
+      window.clearTimeout(capTimer);
+      window.removeEventListener("scroll", whileLocked);
+    };
+    function whileLocked() {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(release, 160);
+    }
+
+    // clicking a link scrolls to its exploration, and the line goes straight to that link
     const onClick = (e: Event) => {
       const link = e.currentTarget as HTMLElement;
       const target = document.getElementById(link.dataset.craftLink ?? "");
       if (!target) return;
       e.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      release();
+      locked = true;
+      window.addEventListener("scroll", whileLocked, { passive: true });
+      idleTimer = window.setTimeout(release, 400); // covers a tap that doesn't need to scroll
+      capTimer = window.setTimeout(release, 3000);
+
       setActive(target.id);
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     links.forEach((l) => l.addEventListener("click", onClick));
 
@@ -364,6 +392,7 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     document.fonts?.ready.then(relayout);
 
     cleanup = () => {
+      release();
       scroller.removeEventListener("scroll", edges);
       window.removeEventListener("resize", relayout);
       links.forEach((l) => l.removeEventListener("click", onClick));
