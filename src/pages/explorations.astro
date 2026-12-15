@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import PageNav from "../components/PageNav.astro";
 
-const explorations = [
+const list = [
   {
     id: "01",
     name: "Hold to Copy",
@@ -76,10 +76,18 @@ const explorations = [
     source: "https://github.com/Deevyn9/page-transition",
   },
 ];
+
+// each exploration gets an anchor, so the nav can jump to it
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
 ---
 
 <Layout title="Divine's Explorations">
-  <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
+  <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-12 pb-20">
     <!-- Header -->
     <div class="mb-10">
       <PageNav tone="craft" label="Craft" crumbs={[{ label: "Craft" }]} />
@@ -100,10 +108,49 @@ const explorations = [
       </div>
     </div>
 
+    <!-- watches this line leave the screen, so the nav below knows when it has become sticky -->
+    <div data-craft-sentinel class="h-px"></div>
+
+    <!--
+      The explorations nav: plain text links, sticky once you scroll to it. The active one is bold,
+      and a line slides under it as you move. The soft clouds at each end only show when there is
+      more to scroll in that direction.
+    -->
+    <nav
+      data-craft-nav
+      data-stuck="false"
+      aria-label="Explorations"
+      class="craft-nav sticky top-0 z-30 -mx-5 mb-10 bg-bg/85 backdrop-blur-md xl:mx-0"
+    >
+      <div class="relative">
+        <div
+          data-craft-scroller
+          class="overflow-x-auto px-5 [scrollbar-width:none] xl:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          <div data-craft-track class="relative flex w-max gap-7">
+            {explorations.map((e) => (
+              <a
+                href={`#${e.slug}`}
+                data-craft-link={e.slug}
+                data-active="false"
+                data-label={`${e.id} ${e.name}`}
+                class="craft-link"
+              >
+                {`${e.id} ${e.name}`}
+              </a>
+            ))}
+            <span data-craft-line class="craft-line" aria-hidden="true"></span>
+          </div>
+        </div>
+        <span class="craft-cloud craft-cloud-left" aria-hidden="true"></span>
+        <span class="craft-cloud craft-cloud-right" aria-hidden="true"></span>
+      </div>
+    </nav>
+
     <!-- Full width stacked list -->
     <div class="flex flex-col gap-10 lg:gap-20">
       {explorations.map((exp) => (
-        <div class="flex flex-col gap-4">
+        <div id={exp.slug} class="flex scroll-mt-24 flex-col gap-4">
           <div class="relative w-full md:aspect-16/7 bg-bg2 overflow-hidden p-5 md:py-10 md:px-7">
             <video
               muted
@@ -136,7 +183,202 @@ const explorations = [
   </main>
 </Layout>
 
+<style>
+  .craft-nav[data-stuck="true"] {
+    border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+  }
+
+  .craft-link {
+    position: relative;
+    display: inline-block;
+    padding: 0.85rem 0;
+    white-space: nowrap;
+    font-family: var(--font-display, inherit);
+    font-size: 0.8125rem;
+    color: var(--muted);
+    transition: color 0.2s ease;
+  }
+  /* reserve the bold width, so making a link bold never nudges its neighbours */
+  .craft-link::after {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+    pointer-events: none;
+    user-select: none;
+  }
+  .craft-link:hover {
+    color: var(--fg);
+  }
+  .craft-link[data-active="true"] {
+    color: var(--fg);
+    font-weight: 700;
+  }
+
+  /* the line under the active link: one element that slides from link to link */
+  .craft-line {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 0;
+    background: var(--fg);
+    transform: translateX(0);
+    transition:
+      transform 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+      width 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  /* a cloud: a few soft blobs of the page colour, blurred together, fading out towards the middle */
+  .craft-cloud {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 88px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    background:
+      radial-gradient(70% 120% at 0% 50%, var(--bg) 45%, transparent 100%),
+      radial-gradient(45% 70% at 38% 14%, var(--bg) 30%, transparent 100%),
+      radial-gradient(45% 70% at 38% 86%, var(--bg) 30%, transparent 100%);
+    filter: blur(5px);
+  }
+  .craft-cloud-left {
+    left: -8px;
+  }
+  .craft-cloud-right {
+    right: -8px;
+    transform: scaleX(-1);
+  }
+  .craft-nav[data-edge-left="true"] .craft-cloud-left,
+  .craft-nav[data-edge-right="true"] .craft-cloud-right {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .craft-line {
+      transition: none;
+    }
+  }
+</style>
+
 <script>
+  let cleanup: (() => void) | null = null;
+
+  const initNav = () => {
+    cleanup?.();
+    cleanup = null;
+
+    const nav = document.querySelector<HTMLElement>("[data-craft-nav]");
+    const scroller = nav?.querySelector<HTMLElement>("[data-craft-scroller]");
+    const line = nav?.querySelector<HTMLElement>("[data-craft-line]");
+    if (!nav || !scroller || !line) return;
+
+    const links = Array.from(
+      nav.querySelectorAll<HTMLElement>("[data-craft-link]"),
+    );
+    let current = links[0]?.dataset.craftLink ?? "";
+
+    // clouds only where there is more to scroll to
+    const edges = () => {
+      nav.dataset.edgeLeft = String(scroller.scrollLeft > 4);
+      nav.dataset.edgeRight = String(
+        scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4,
+      );
+    };
+
+    // put the line under a link (instantly the first time, so it doesn't slide in from nowhere)
+    const moveLine = (link: HTMLElement, animate: boolean) => {
+      if (!animate) line.style.transition = "none";
+      line.style.width = `${link.offsetWidth}px`;
+      line.style.transform = `translateX(${link.offsetLeft}px)`;
+      if (!animate) {
+        void line.offsetWidth; // apply it before the transition comes back
+        line.style.transition = "";
+      }
+    };
+
+    const setActive = (slug: string, animate = true) => {
+      current = slug;
+      links.forEach((l) => {
+        const on = l.dataset.craftLink === slug;
+        l.dataset.active = String(on);
+        if (on) {
+          moveLine(l, animate);
+          // keep the active link in view
+          scroller.scrollTo({
+            left: l.offsetLeft - (scroller.clientWidth - l.offsetWidth) / 2,
+            behavior: animate ? "smooth" : "auto",
+          });
+        }
+      });
+    };
+
+    const relayout = () => {
+      edges();
+      const l = links.find((x) => x.dataset.craftLink === current);
+      if (l) moveLine(l, false);
+    };
+
+    if (links[0]) setActive(current, false);
+    edges();
+    scroller.addEventListener("scroll", edges, { passive: true });
+    window.addEventListener("resize", relayout);
+
+    // the link for whichever exploration is in the middle of the screen is the active one
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    links.forEach((l) => {
+      const target = document.getElementById(l.dataset.craftLink ?? "");
+      if (target) io.observe(target);
+    });
+
+    // clicking a link scrolls to its exploration
+    const onClick = (e: Event) => {
+      const link = e.currentTarget as HTMLElement;
+      const target = document.getElementById(link.dataset.craftLink ?? "");
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActive(target.id);
+    };
+    links.forEach((l) => l.addEventListener("click", onClick));
+
+    // sticky: a thin line appears under the nav once it is stuck
+    const sentinel = document.querySelector("[data-craft-sentinel]");
+    const stuckIO = new IntersectionObserver(([entry]) => {
+      nav.dataset.stuck = String(!entry.isIntersecting);
+    });
+    if (sentinel) stuckIO.observe(sentinel);
+
+    // fonts arriving can change link widths a little: place the line again
+    document.fonts?.ready.then(relayout);
+
+    cleanup = () => {
+      scroller.removeEventListener("scroll", edges);
+      window.removeEventListener("resize", relayout);
+      links.forEach((l) => l.removeEventListener("click", onClick));
+      io.disconnect();
+      stuckIO.disconnect();
+    };
+  };
+
+  document.addEventListener("astro:page-load", initNav);
+  document.addEventListener("astro:before-swap", () => {
+    cleanup?.();
+    cleanup = null;
+  });
+  initNav();
+
   // some browsers block autoplay until the page is ready: nudge every video once per page load
   const playVideos = () => {
     document.querySelectorAll("video").forEach((video) => {
