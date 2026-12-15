@@ -150,7 +150,7 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     <!-- Full width stacked list -->
     <div class="flex flex-col gap-10 lg:gap-20">
       {explorations.map((exp) => (
-        <div id={exp.slug} class="flex scroll-mt-24 flex-col gap-4">
+        <div id={exp.slug} class="craft-block flex flex-col gap-4">
           <div class="relative w-full aspect-[16/10] md:aspect-16/7 bg-bg2 overflow-hidden p-5 md:py-10 md:px-7">
             <video
               muted
@@ -218,6 +218,11 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     font-weight: 700;
   }
 
+  /* an exploration leaves exactly the nav's height (plus a little air) above it when scrolled to */
+  .craft-block {
+    scroll-margin-top: var(--craft-offset, 5rem);
+  }
+
   /* the line under the active link: one element that slides from link to link */
   .craft-line {
     position: absolute;
@@ -283,6 +288,16 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
       nav.querySelectorAll<HTMLElement>("[data-craft-link]"),
     );
     let current = links[0]?.dataset.craftLink ?? "";
+
+    // Everything is measured from the nav's real height, never a guess: each exploration leaves
+    // exactly that much room above it when scrolled to, and the "active" line sits just below it.
+    const setOffset = () => {
+      document.documentElement.style.setProperty(
+        "--craft-offset",
+        `${nav.offsetHeight + 16}px`,
+      );
+    };
+    setOffset();
     // while a tapped link is scrolling the page to its exploration, the observer below must stay
     // quiet: it would otherwise light every exploration the page passes on the way
     let locked = false;
@@ -325,6 +340,7 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     };
 
     const relayout = () => {
+      setOffset();
       edges();
       const l = links.find((x) => x.dataset.craftLink === current);
       if (l) moveLine(l, false);
@@ -335,21 +351,33 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
     scroller.addEventListener("scroll", edges, { passive: true });
     window.addEventListener("resize", relayout);
 
-    // the link for whichever exploration is in the middle of the screen is the active one
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (locked) return;
-        for (const e of entries) {
-          if (e.isIntersecting && e.target.id !== current)
-            setActive(e.target.id);
-        }
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    links.forEach((l) => {
-      const target = document.getElementById(l.dataset.craftLink ?? "");
-      if (target) io.observe(target);
-    });
+    // The active link is the exploration right under the nav: the last one whose top has reached
+    // a line a little below the top of the screen. (The old version used the middle of the
+    // screen, which on a phone is often the next exploration, so the nav ran ahead of the page.)
+    const blocks = links
+      .map((l) => document.getElementById(l.dataset.craftLink ?? ""))
+      .filter((b): b is HTMLElement => !!b);
+    let ticking = false;
+    const track = () => {
+      ticking = false;
+      if (locked || !blocks.length) return;
+      const line =
+        (parseFloat(getComputedStyle(blocks[0]).scrollMarginTop) ||
+          nav.offsetHeight + 16) + 8;
+      let id = blocks[0].id;
+      for (const b of blocks) {
+        if (b.getBoundingClientRect().top <= line) id = b.id;
+        else break;
+      }
+      if (id !== current) setActive(id);
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(track);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    track();
 
     // the page is "locked" from the tap until it stops moving (no scroll for 160ms, or 3s at most)
     let pendingId = "";
@@ -379,10 +407,16 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
 
     // clicking a link scrolls to its exploration, and the line goes straight to that link
     const onClick = (e: Event) => {
-      const link = e.currentTarget as HTMLElement;
+      const link = (e.target as Element).closest<HTMLElement>(
+        "[data-craft-link]",
+      );
+      if (!link) return;
       const target = document.getElementById(link.dataset.craftLink ?? "");
       if (!target) return;
       e.preventDefault();
+      // the site's own anchor handler (in the layout) would start a second scroll to the same
+      // place, and the two would fight, so this click stops here
+      e.stopPropagation();
 
       release();
       locked = true;
@@ -394,7 +428,7 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
       setActive(target.id);
       target.scrollIntoView({ behavior: "smooth", block: "start" });
     };
-    links.forEach((l) => l.addEventListener("click", onClick));
+    nav.addEventListener("click", onClick, true); // capture: runs before the layout's handler
 
     // sticky: a thin line appears under the nav once it is stuck
     const sentinel = document.querySelector("[data-craft-sentinel]");
@@ -410,8 +444,9 @@ const explorations = list.map((e) => ({ ...e, slug: slugify(e.name) }));
       release();
       scroller.removeEventListener("scroll", edges);
       window.removeEventListener("resize", relayout);
-      links.forEach((l) => l.removeEventListener("click", onClick));
-      io.disconnect();
+      nav.removeEventListener("click", onClick, true);
+      document.documentElement.style.removeProperty("--craft-offset");
+      window.removeEventListener("scroll", onScroll);
       stuckIO.disconnect();
     };
   };
