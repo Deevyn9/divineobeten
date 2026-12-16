@@ -1,0 +1,371 @@
+---
+// The listening room: a modal of songs, each with its artwork, a short note and a Spotify link.
+// Opened by any element with data-open-room (see AboutWord's `modal` option). It opens right where
+// it was clicked: below the click if there is room, above it if not, and it grows out of that point.
+// The songs live in src/data/about.ts.
+
+import { songs } from "../data/about";
+---
+
+<dialog id="listening-room" class="room" aria-labelledby="room-title">
+  <div class="panel" data-room-panel data-lenis-prevent>
+    <header class="head">
+      <div>
+        <p class="eyebrow">The listening room</p>
+        <h2 id="room-title" class="title">
+          Songs everyone should hear at least once
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="close"
+        data-room-close
+        data-sound
+        aria-label="Close the listening room"
+      >
+        ✕
+      </button>
+    </header>
+
+    <ol class="list">
+      {songs.map((song) => (
+        <li class="song" data-song>
+          {song.art ? (
+            <img class="art" src={song.art} alt="" loading="lazy" />
+          ) : (
+            <span class="art art-empty" aria-hidden="true">
+              ♪
+            </span>
+          )}
+          <div class="meta">
+            <p class="name">
+              {song.title} <span class="artist">· {song.artist}</span>
+            </p>
+            <p class="note">{song.note}</p>
+            <a
+              class="spotify"
+              href={song.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Listen on Spotify ↗
+            </a>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</dialog>
+
+<style>
+  /* the browser centres a modal by default; this one is placed by the script, next to the click */
+  .room {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: min(34rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    overflow: visible;
+  }
+  .room::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .room[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .room[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .room[data-closing]::backdrop {
+    opacity: 0;
+  }
+
+  .panel {
+    overflow-y: auto;
+    padding: 1.25rem 1.25rem 0.5rem;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+    border-radius: 1.1rem;
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.55);
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  .close {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+    color: var(--fg);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .close:hover {
+    background: color-mix(in srgb, var(--fg) 16%, transparent);
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .song {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+  }
+  .art {
+    flex: none;
+    width: 3.75rem;
+    height: 3.75rem;
+    object-fit: cover;
+    border-radius: 0.5rem;
+  }
+  .art-empty {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    color: var(--muted);
+    font-size: 1.4rem;
+  }
+  .meta {
+    min-width: 0;
+  }
+  .name {
+    margin: 0;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .artist {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .note {
+    margin: 0.25rem 0 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .spotify {
+    font-size: 0.75rem;
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const MARGIN = 16; // keep the room this far from the screen's edges
+  const GAP = 18; // and this far from the click
+  const MAX_HEIGHT = 640;
+
+  let opener: HTMLElement | null = null;
+  let point = { x: 0, y: 0 };
+  let closing = false;
+  let bound = false;
+
+  const room = () =>
+    document.getElementById("listening-room") as HTMLDialogElement | null;
+
+  // put the room next to the click: below it if there is more room below, above it if not, centred
+  // on it sideways, and kept on screen. returns which side it chose.
+  const place = (d: HTMLDialogElement, panel: HTMLElement) => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(544, vw - MARGIN * 2);
+    const left = Math.min(
+      Math.max(point.x - width / 2, MARGIN),
+      vw - width - MARGIN,
+    );
+
+    const below = vh - point.y - GAP - MARGIN;
+    const above = point.y - GAP - MARGIN;
+
+    d.style.width = `${width}px`;
+    d.style.left = `${left}px`;
+
+    // no useful room on either side (a very short window): use the whole height instead
+    if (Math.max(below, above) < 240) {
+      d.style.top = `${MARGIN}px`;
+      d.style.bottom = "auto";
+      panel.style.maxHeight = `${vh - MARGIN * 2}px`;
+      panel.style.transformOrigin = `${point.x - left}px 50%`;
+      return "below";
+    }
+
+    const goBelow = below >= above || below >= 420;
+    panel.style.maxHeight = `${Math.min(MAX_HEIGHT, goBelow ? below : above)}px`;
+    if (goBelow) {
+      d.style.top = `${point.y + GAP}px`;
+      d.style.bottom = "auto";
+    } else {
+      d.style.top = "auto";
+      d.style.bottom = `${vh - point.y + GAP}px`;
+    }
+    // it grows out of the spot that was clicked
+    panel.style.transformOrigin = `${point.x - left}px ${goBelow ? "0px" : "100%"}`;
+    return goBelow ? "below" : "above";
+  };
+
+  const open = (from: HTMLElement, at?: { x: number; y: number }) => {
+    const d = room();
+    const panel = d?.querySelector<HTMLElement>("[data-room-panel]");
+    if (!d || !panel || d.open) return;
+    opener = from;
+    closing = false;
+
+    // a mouse or touch gives a point; the keyboard does not, so use the foot of the phrase
+    const r = from.getBoundingClientRect();
+    point = at ?? { x: r.left + r.width / 2, y: r.bottom };
+
+    d.showModal();
+    const side = place(d, panel);
+
+    // the page behind stops scrolling (the smooth-scroll library listens for this event too)
+    document.documentElement.style.overflow = "hidden";
+    window.dispatchEvent(new Event("curtain:lock"));
+
+    const t = reduced() ? 0 : 1;
+    gsap.fromTo(
+      panel,
+      { autoAlpha: 0, scale: 0.88, y: side === "below" ? -10 : 10 },
+      {
+        autoAlpha: 1,
+        scale: 1,
+        y: 0,
+        duration: 0.4 * t,
+        ease: "power3.out",
+        overwrite: true,
+      },
+    );
+    gsap.fromTo(
+      d.querySelectorAll("[data-song]"),
+      { autoAlpha: 0, y: 12 },
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.4 * t,
+        delay: 0.14 * t,
+        stagger: 0.05 * t,
+        ease: "power3.out",
+        overwrite: true,
+      },
+    );
+  };
+
+  const close = () => {
+    const d = room();
+    if (!d || !d.open || closing) return;
+    closing = true;
+    d.dataset.closing = "true"; // fades the backdrop out while the panel leaves
+
+    const panel = d.querySelector<HTMLElement>("[data-room-panel]");
+    const done = () => {
+      d.close();
+      delete d.dataset.closing;
+      document.documentElement.style.overflow = "";
+      window.dispatchEvent(new Event("curtain:unlock"));
+      opener?.focus();
+      closing = false;
+    };
+    if (!panel) return done();
+    gsap.to(panel, {
+      autoAlpha: 0,
+      scale: 0.92,
+      duration: reduced() ? 0 : 0.25,
+      ease: "power2.in",
+      overwrite: true,
+      onComplete: done,
+    });
+  };
+
+  const init = () => {
+    const d = room();
+    if (d && !d.dataset.bound) {
+      d.dataset.bound = "true";
+      // Escape is handled here so the panel can animate out instead of vanishing
+      d.addEventListener("cancel", (e) => {
+        e.preventDefault();
+        close();
+      });
+      // a click on the backdrop lands on the dialog itself
+      d.addEventListener("click", (e) => {
+        if (e.target === d) close();
+      });
+      d.querySelector("[data-room-close]")?.addEventListener("click", close);
+    }
+
+    if (!bound) {
+      bound = true;
+      document.addEventListener("click", (e) => {
+        const t = (e.target as Element).closest<HTMLElement>(
+          "[data-open-room]",
+        );
+        if (!t) return;
+        // a click made with the keyboard reports 0, 0
+        const at =
+          e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined;
+        open(t, at);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const t = (e.target as Element).closest<HTMLElement>(
+          "[data-open-room]",
+        );
+        if (!t) return;
+        e.preventDefault();
+        open(t);
+      });
+      // if the window changes size while the room is open, put it back beside the click
+      window.addEventListener("resize", () => {
+        const dlg = room();
+        const panel = dlg?.querySelector<HTMLElement>("[data-room-panel]");
+        if (dlg?.open && panel) place(dlg, panel);
+      });
+    }
+  };
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => {
+    // leaving the page with the room open must not leave scrolling locked
+    document.documentElement.style.overflow = "";
+    window.dispatchEvent(new Event("curtain:unlock"));
+  });
+  init();
+</script>
