@@ -1,8 +1,10 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import PageNav from "../components/PageNav.astro";
-import Interest from "../components/Interest.astro";
+import AboutWord from "../components/AboutWord.astro";
+import ListeningRoom from "../components/ListeningRoom.astro";
 
+// one line of items per group, so no heading ever has to break
 const skills = [
   {
     label: "Languages",
@@ -52,80 +54,65 @@ const skills = [
   title="About | Divine Obeten"
   description="Divine Obeten is a frontend engineer with four years of experience building web applications across fintech, SaaS and Web3."
 >
-  <main class="mx-auto w-full overflow-x-clip px-5 pb-20 pt-12 xl:w-6xl xl:px-0">
+  <main class="mx-auto w-full overflow-x-clip px-5 pb-36 pt-12 font-sans font-normal xl:w-6xl xl:px-0">
     <PageNav tone="about" label="About" crumbs={[{ label: "About" }]} />
 
-    <div class="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_300px]">
-      <!-- the story -->
-      <article class="flex max-w-2xl flex-col gap-6">
-        <p class="text-xl leading-snug text-fg md:text-2xl">
-          I'm Divine, a frontend engineer with four years of experience building
-          web applications and digital products across fintech, SaaS and Web3.
-        </p>
+    <!-- The introduction. One font, one size and one weight all the way through; only the colour
+         changes between the two paragraphs. -->
+    <section class="mx-auto max-w-[44rem] pt-10 text-center md:pt-24">
+      <p class="text-xl font-normal leading-[1.55] text-fg md:text-2xl md:leading-[1.55]">
+        I'm Divine, a frontend engineer with four years of experience building
+        web applications across fintech, SaaS and Web3, from financial
+        dashboards and multi-role products to onboarding and compliance
+        workflows. I'm most at home where engineering meets{" "}
+        <AboutWord color="#F5B000" v={1}>
+          design:
+        </AboutWord>{" "}
+        the{" "}
+        <AboutWord color="#00B8D9" v={0}>
+          interactions
+        </AboutWord>
+        , motion and small details that decide how a product feels. I write code
+        that's easy to maintain, and I see problems through to the end.
+      </p>
 
-        <p class="leading-relaxed text-muted">
-          I've worked on financial dashboards, multi-role applications,
-          onboarding experiences and compliance workflows. That covers the whole
-          frontend process: turning designs into working interfaces, structuring
-          applications, integrating APIs, managing state and building components
-          that can be reused. Authentication and access control, complex forms
-          and validation, data-heavy dashboards, and workflows that change with
-          the role of the person using them are all familiar ground.
-        </p>
+      <p class="mt-14 text-xl font-normal leading-[1.55] text-muted md:mt-16 md:text-2xl md:leading-[1.55]">
+        Away from the keyboard it's <AboutWord kind="music">music</AboutWord>,
+        the <AboutWord kind="gym">gym</AboutWord> and{" "}
+        <AboutWord kind="running">running</AboutWord>,{" "}
+        <AboutWord kind="anime">anime</AboutWord> and{" "}
+        <AboutWord color="#3B82F6" v={2}>
+          gaming,
+        </AboutWord>
+        and a steady pull towards{" "}
+        <AboutWord color="#E5484D" v={3}>
+          art
+        </AboutWord>
+        . I keep a list of{" "}
+        <AboutWord modal color="#14B8A6" v={1}>
+          songs everyone should hear at least once
+        </AboutWord>
+        .
+      </p>
+    </section>
 
-        <p class="leading-relaxed text-muted">
-          What keeps me interested is the space between engineering and design.
-          I'm particular about interfaces: how they're structured, how they
-          respond, how they feel to use. I like the details that hold an
-          experience together, the interactions, motion, transitions and
-          feedback, and the flow of the product as a whole. I enjoy working
-          closely with designers, asking questions, trying different approaches,
-          and making sure the finished build does justice to the original idea.
-        </p>
-
-        <p class="leading-relaxed text-muted">
-          Beyond the interface, I care about code that is easy to maintain,
-          about accessibility and performance from the start, and about
-          understanding the browser itself rather than leaning entirely on
-          abstractions. I take ownership of problems, dig into things that
-          aren't behaving, and see implementations through to the end.
-        </p>
-
-        <p class="leading-relaxed text-muted">
-          Away from the keyboard, much of my time goes into{" "}
-          <Interest kind="music">music</Interest>, the{" "}
-          <Interest kind="gym">gym</Interest> and{" "}
-          <Interest kind="running">running</Interest>.{" "}
-          <Interest kind="anime">Anime</Interest> and gaming have stuck around
-          for years too. I'm drawn to art and design, especially the visual side
-          of things: an interesting website, a well-made animation, an
-          illustration, something experimental. I can spend a long time working
-          out how it was made, how it moves and what makes it work.
-        </p>
-
-        <p class="font-display text-xs uppercase tracking-[0.2em] text-muted">
-          Hover (or tap) the squiggly words
-        </p>
-      </article>
-
-      <!-- skills -->
-      <aside class="flex flex-col gap-8 lg:sticky lg:top-8 lg:self-start">
-        <p class="font-display text-xs uppercase tracking-[0.2em] text-muted">
-          Skills
-        </p>
+    <!-- Skills: a row per group, the label on the left and everything on one line beside it. -->
+    <section class="mx-auto mt-36 max-w-3xl md:mt-56">
+      <p class="mb-14 text-center text-xs font-normal uppercase tracking-[0.2em] text-muted">
+        Skills
+      </p>
+      <dl class="border-t border-border">
         {skills.map((group) => (
-          <div>
-            <p class="mb-3 font-display text-xs font-medium uppercase tracking-[0.2em] text-fg">
-              {group.label}
-            </p>
-            <ul class="flex flex-col gap-1 text-sm text-muted">
-              {group.items.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
+          <div class="grid gap-2 border-b border-border py-7 md:grid-cols-[14rem_1fr] md:gap-10">
+            <dt class="text-base font-normal text-fg">{group.label}</dt>
+            <dd class="text-base font-normal leading-relaxed text-muted">
+              {group.items.join(" · ")}
+            </dd>
           </div>
         ))}
-      </aside>
-    </div>
+      </dl>
+    </section>
   </main>
+
+  <ListeningRoom />
 </Layout>
