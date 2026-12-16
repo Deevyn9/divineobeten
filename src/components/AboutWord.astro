@@ -1,0 +1,770 @@
+---
+// A word (or phrase) in the About copy with a hand-drawn squiggle under it, each in its own colour.
+//
+//   <AboutWord color="#F5B000" v={1}>design</AboutWord>          underline only
+//   <AboutWord kind="music">music</AboutWord>                     + a profile card on hover
+//   <AboutWord kind="running">running</AboutWord>                 + a card on hover, photos on click
+//   <AboutWord modal color="#14B8A6">songs everyone should…</AboutWord>   opens the listening room
+//
+// The card floats just above the word (below it if there is no room), is kept on screen, fades in
+// with a little movement and fades out when the pointer leaves. It is one link to your profile.
+// On touch, a tap opens it and a tap anywhere else closes it. Pictures are only fetched the first
+// time something opens.
+
+import { profiles } from "../data/about";
+
+type Kind = "music" | "gym" | "running" | "anime";
+
+interface Props {
+  kind?: Kind;
+  modal?: boolean;
+  /** which of four hand-drawn squiggles to use */
+  v?: 0 | 1 | 2 | 3;
+  /** the squiggle's colour */
+  color?: string;
+}
+
+const { kind, modal = false } = Astro.props;
+const profile = kind ? profiles[kind] : undefined;
+
+// each kind has its own colour and its own squiggle, unless the page says otherwise
+const defaults: Record<Kind, { color: string; v: 0 | 1 | 2 | 3 }> = {
+  music: { color: "#8B5CF6", v: 0 },
+  gym: { color: "#FF8A1F", v: 2 },
+  running: { color: "#16C47F", v: 3 },
+  anime: { color: "#FF4D8D", v: 1 },
+};
+const hue = Astro.props.color ?? (kind ? defaults[kind].color : "#8B5CF6");
+const shape = Astro.props.v ?? (kind ? defaults[kind].v : 0);
+
+// four hand-drawn squiggles on a 64 x 8 tile. each starts and ends at the same height, so the tile
+// repeats without a seam
+const paths = [
+  "M0 4 C5 0.8 9 7 15 3.6 S25 1.2 31 4.6 S42 7.2 48 3.4 S60 1.6 64 4", // a lazy, uneven wave
+  "M0 4 C6 6.8 10 1 17 4.4 S27 7 33 3.2 S45 0.8 50 4.8 S60 6.6 64 4", // a looser wave
+  "M0 4 L4 1.2 L10 6.8 L16 1.2 L22 6.8 L28 1.2 L34 6.8 L40 1.2 L46 6.8 L52 1.2 L58 6.8 L64 4", // a soft zigzag
+  "M0 4 C10 -1 14 8 24 4 S40 -1 46 4 S58 8 64 4", // one long stretched wave
+];
+const line = (width: number, opacity: number) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'><path d='${paths[shape]}' fill='none' stroke='${hue}' stroke-opacity='${opacity}' stroke-width='${width}' stroke-linejoin='round'/></svg>`,
+  )}")`;
+// quiet at rest, firmer on hover
+const style = `--sq:${line(1.5, 0.9)};--sq-h:${line(2.1, 1)}`;
+
+const photos = profile?.photos?.slice(0, 3) ?? [];
+const angles = [-30, 0, 30];
+const spread = [-62, 0, 62];
+---
+
+{modal ? (
+  <span
+    class="word"
+    style={style}
+    role="button"
+    tabindex="0"
+    data-sound
+    data-open-room
+    aria-haspopup="dialog"
+  >
+    <slot />
+  </span>
+) : profile ? (
+  <span
+    class="word"
+    style={style}
+    tabindex="0"
+    data-sound
+    data-word
+    data-kind={kind}
+    data-fan-word={photos.length ? "" : undefined}
+    role={photos.length ? "button" : undefined}
+  >
+    <slot />
+
+    {photos.length > 0 && (
+      <span class="fan" data-fan aria-hidden="true">
+        {photos.map((src, i) => (
+          <img
+            class="fan-photo"
+            data-fan-photo
+            data-src={src}
+            data-r={angles[i]}
+            alt=""
+            style={`--fx:${spread[i]}px;z-index:${i === 1 ? 3 : i === 0 ? 1 : 2}`}
+          />
+        ))}
+      </span>
+    )}
+
+    <span
+      class="pv"
+      data-pv
+      data-side="above"
+      role="group"
+      aria-label={`${profile.platform} profile`}
+    >
+      <a
+        class="pv-card"
+        data-pv-card
+        data-dark={profile.dark ? "" : undefined}
+        style={`--acc:${profile.accent};--on:${profile.onAccent ?? "#fff"}`}
+        href={profile.url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {profile.photo && (
+          <span class="pv-hero">
+            <img data-src={profile.photo} alt="" />
+          </span>
+        )}
+
+        <span class="pv-top">
+          <span class="pv-plat">
+            <i class="pv-dot" />
+            {profile.platform}
+          </span>
+          {kind === "music" && (
+            <span class="pv-eq" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </span>
+
+        <span class="pv-row">
+          <span class="pv-avatar">
+            {profile.avatar ? (
+              <img data-src={profile.avatar} alt="" />
+            ) : (
+              profile.name.charAt(0)
+            )}
+          </span>
+          <span class="pv-id">
+            <span class="pv-name">{profile.name}</span>
+            <span class="pv-handle">{profile.handle}</span>
+          </span>
+        </span>
+
+        {profile.line && <span class="pv-line">{profile.line}</span>}
+
+        {profile.stats && profile.stats.length > 0 && (
+          <span class="pv-stats">
+            {profile.stats.map((s) => (
+              <span class="pv-stat">
+                <b>{s.value}</b> {s.label}
+              </span>
+            ))}
+          </span>
+        )}
+
+        <span class="pv-cta">
+          {profile.cta ?? "Open profile"}
+          <span class="pv-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </span>
+
+        {profile.cutout && (
+          <img
+            class="pv-cutout"
+            data-pv-cutout
+            data-src={profile.cutout}
+            alt=""
+          />
+        )}
+      </a>
+    </span>
+  </span>
+) : (
+  <span class="word" style={style}>
+    <slot />
+  </span>
+)}
+
+<style>
+  /* ---------- the squiggle ----------
+     A hand-drawn wave as a background, so it follows the text onto a second line if the phrase
+     wraps. The colour is set per word, so it reads the same on a light page and a dark one. */
+  .word {
+    position: relative;
+    color: inherit;
+    padding-bottom: 0.14em;
+    background-image: var(--sq);
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    background-size: auto 0.46em;
+    outline: none;
+  }
+  .word:hover,
+  .word:focus-visible,
+  .word[data-open="true"] {
+    background-image: var(--sq-h);
+  }
+  .word[data-fan-word],
+  .word[role="button"] {
+    cursor: pointer;
+  }
+
+  /* ---------- the card ----------
+     Hangs from the middle of the word. The padding on the outside is a bridge, so the pointer
+     can travel from the word to the card without it closing on the way. */
+  .pv {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    padding-bottom: 0.7rem;
+    transform: translateX(calc(-50% + var(--dx, 0px)));
+    visibility: hidden;
+    z-index: 30;
+    width: max-content;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0;
+    white-space: normal;
+    cursor: auto;
+  }
+  .pv[data-side="below"] {
+    bottom: auto;
+    top: 100%;
+    padding-bottom: 0;
+    padding-top: 0.7rem;
+  }
+
+  .pv-card {
+    position: relative;
+    display: block;
+    width: 16rem;
+    padding: 0.65rem 0.75rem 0.75rem;
+    color: var(--fg);
+    text-decoration: none;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45);
+    opacity: 0;
+  }
+  .pv-card[data-dark] {
+    color: #fff;
+    background: #101011;
+    border-color: rgb(255 255 255 / 0.12);
+  }
+  .pv-card[data-dark] .pv-handle,
+  .pv-card[data-dark] .pv-line,
+  .pv-card[data-dark] .pv-plat,
+  .pv-card[data-dark] .pv-stat {
+    color: rgb(255 255 255 / 0.62);
+  }
+
+  /* a wide photo across the top, bleeding to the card's edges */
+  .pv-hero {
+    display: block;
+    height: 5.75rem;
+    margin: -0.65rem -0.75rem 0.65rem;
+    overflow: hidden;
+    border-radius: 1rem 1rem 0 0;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
+  .pv-hero img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .pv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.55rem;
+  }
+  .pv-plat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .pv-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: var(--acc);
+  }
+
+  /* little equaliser bars on the music card, dancing while it is open */
+  .pv-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.85rem;
+  }
+  .pv-eq i {
+    width: 3px;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--acc);
+    transform-origin: bottom;
+    transform: scaleY(0.35);
+  }
+  .pv-eq i:nth-child(2) {
+    animation-delay: -0.3s;
+  }
+  .pv-eq i:nth-child(3) {
+    animation-delay: -0.6s;
+  }
+  .pv-eq i:nth-child(4) {
+    animation-delay: -0.15s;
+  }
+  .pv[data-open] .pv-eq i {
+    animation: eq 0.9s ease-in-out infinite;
+  }
+  @keyframes eq {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pv[data-open] .pv-eq i {
+      animation: none;
+      transform: scaleY(0.7);
+    }
+  }
+
+  .pv-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .pv-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    font-weight: 500;
+    /* a ring in the platform's colour */
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 4px var(--acc);
+  }
+  .pv-card[data-dark] .pv-avatar {
+    background: rgb(255 255 255 / 0.12);
+    box-shadow:
+      0 0 0 2px #101011,
+      0 0 0 4px var(--acc);
+  }
+  .pv-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pv-id {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .pv-name {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pv-handle {
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pv-line {
+    display: block;
+    margin-top: 0.6rem;
+    color: var(--muted);
+  }
+  .pv-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+  }
+  .pv-stat {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 7%, transparent);
+    font-size: 0.6875rem;
+    color: var(--muted);
+  }
+  .pv-card[data-dark] .pv-stat {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .pv-stat b {
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .pv-card[data-dark] .pv-stat b {
+    color: #fff;
+  }
+
+  /* the button: the whole card is the link, this just says so */
+  .pv-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.65rem;
+    background: var(--acc);
+    color: var(--on);
+    font-weight: 500;
+  }
+  .pv-arrow {
+    transition: transform 0.25s ease;
+  }
+  .pv-card:hover .pv-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  /* a cutout standing beside the card, spilling past its right edge and a little above it */
+  .pv-cutout {
+    position: absolute;
+    right: -3.5rem;
+    bottom: -0.5rem;
+    height: 9rem;
+    width: auto;
+    pointer-events: none;
+    opacity: 0;
+    filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
+  }
+
+  /* ---------- the photos that fan out on click ----------
+     Three photos hang from a point just above the word: one straight, one tipped 30 degrees
+     either way, each turning about its own bottom edge. */
+  .fan {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 0;
+    height: 0;
+    transform: translateX(var(--dx, 0px));
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .fan-photo {
+    position: absolute;
+    left: calc(var(--fx) - 3.5rem);
+    bottom: 0.6rem;
+    width: 7rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 4px solid #fff;
+    border-radius: 0.6rem;
+    background: #e8e8e8;
+    box-shadow: 0 12px 26px -10px rgb(0 0 0 / 0.5);
+    transform-origin: 50% 100%;
+    opacity: 0;
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const PAD = 12; // keep this far from the screen's edges
+  const CUTOUT_OVERHANG = 64; // how far the cutout sticks out of the card's right edge
+  const CUTOUT_HEIGHT = 144;
+  const FAN_HALF_WIDTH = 150; // roughly half the width of the fanned photos
+
+  type W = {
+    el: HTMLElement;
+    pv: HTMLElement;
+    card: HTMLElement;
+    cutout: HTMLElement | null;
+    fan: HTMLElement | null;
+    photos: HTMLElement[];
+    mode: "closed" | "card" | "fan";
+    loaded: boolean;
+    showCard: () => void;
+    hideCard: () => void;
+    showFan: () => void;
+    hideFan: () => void;
+    close: () => void;
+  };
+  const words = new Set<W>();
+  let outsideBound = false;
+
+  // fetch the pictures the first time something opens, and leave out any that are missing
+  const load = (w: W) => {
+    if (w.loaded) return;
+    w.loaded = true;
+    w.el.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
+      img.addEventListener("error", () => {
+        img.style.display = "none";
+      });
+      img.src = img.dataset.src ?? "";
+    });
+  };
+
+  // the card sits above the word if there is room, otherwise below; slid sideways to stay on screen
+  const placeCard = (w: W) => {
+    w.pv.style.setProperty("--dx", "0px");
+    w.pv.dataset.side = "above";
+
+    const word = w.el.getBoundingClientRect();
+    const tall = Math.max(w.card.offsetHeight, w.cutout ? CUTOUT_HEIGHT : 0);
+    if (word.top - tall - 16 < PAD) w.pv.dataset.side = "below";
+
+    const width = w.card.offsetWidth;
+    const middle = word.left + word.width / 2;
+    const left = middle - width / 2;
+    const right = middle + width / 2 + (w.cutout ? CUTOUT_OVERHANG : 0);
+    let dx = 0;
+    if (left < PAD) dx = PAD - left;
+    else if (right > window.innerWidth - PAD)
+      dx = window.innerWidth - PAD - right;
+    w.pv.style.setProperty("--dx", `${dx}px`);
+  };
+
+  const placeFan = (w: W) => {
+    if (!w.fan) return;
+    const word = w.el.getBoundingClientRect();
+    const middle = word.left + word.width / 2;
+    let dx = 0;
+    if (middle - FAN_HALF_WIDTH < PAD) dx = PAD - (middle - FAN_HALF_WIDTH);
+    else if (middle + FAN_HALF_WIDTH > window.innerWidth - PAD)
+      dx = window.innerWidth - PAD - (middle + FAN_HALF_WIDTH);
+    w.fan.style.setProperty("--dx", `${dx}px`);
+  };
+
+  const init = () => {
+    words.clear();
+
+    document.querySelectorAll<HTMLElement>("[data-word]").forEach((el) => {
+      if (el.dataset.bound) return;
+      el.dataset.bound = "true";
+
+      const pv = el.querySelector<HTMLElement>("[data-pv]");
+      const card = el.querySelector<HTMLElement>("[data-pv-card]");
+      if (!pv || !card) return;
+      const cutout = el.querySelector<HTMLElement>("[data-pv-cutout]");
+      const fan = el.querySelector<HTMLElement>("[data-fan]");
+      const photos = Array.from(
+        el.querySelectorAll<HTMLElement>("[data-fan-photo]"),
+      );
+
+      gsap.set(card, { opacity: 0, y: 8, scale: 0.96 });
+      if (cutout) gsap.set(cutout, { opacity: 0, x: 14 });
+      gsap.set(photos, { opacity: 0, scale: 0.5, y: 18, rotation: 0 });
+
+      const d = () => (reduced() ? 0 : 1);
+
+      const w: W = {
+        el,
+        pv,
+        card,
+        cutout,
+        fan,
+        photos,
+        mode: "closed",
+        loaded: false,
+
+        showCard() {
+          if (w.mode !== "closed") return;
+          w.mode = "card";
+          load(w);
+          pv.style.visibility = "visible";
+          pv.dataset.open = "true";
+          placeCard(w);
+
+          const dir = pv.dataset.side === "below" ? -1 : 1;
+          if (Number(gsap.getProperty(card, "opacity")) < 0.05) {
+            gsap.set(card, {
+              y: 8 * dir,
+              scale: 0.96,
+              transformOrigin: dir === 1 ? "50% 100%" : "50% 0%",
+            });
+          }
+          gsap.to(card, {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.35 * d(),
+            ease: "power3.out",
+            overwrite: true,
+          });
+          if (cutout) {
+            gsap.to(cutout, {
+              opacity: 1,
+              x: 0,
+              duration: 0.45 * d(),
+              delay: 0.08 * d(),
+              ease: "power3.out",
+              overwrite: true,
+            });
+          }
+          el.dataset.open = "true";
+        },
+
+        hideCard() {
+          const dir = pv.dataset.side === "below" ? -1 : 1;
+          gsap.to(card, {
+            opacity: 0,
+            y: 6 * dir,
+            scale: 0.98,
+            duration: 0.22 * d(),
+            ease: "power2.in",
+            overwrite: true,
+            onComplete: () => {
+              if (w.mode !== "card") {
+                pv.style.visibility = "hidden"; // out of the way, and out of the tab order
+                delete pv.dataset.open;
+              }
+            },
+          });
+          if (cutout) {
+            gsap.to(cutout, {
+              opacity: 0,
+              x: 10,
+              duration: 0.18 * d(),
+              overwrite: true,
+            });
+          }
+        },
+
+        showFan() {
+          if (!fan || w.mode === "fan") return;
+          if (w.mode === "card") w.hideCard();
+          w.mode = "fan";
+          load(w);
+          fan.style.visibility = "visible";
+          placeFan(w);
+          gsap.to(photos, {
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            rotation: (_i: number, t: Element) =>
+              Number((t as HTMLElement).dataset.r ?? 0),
+            duration: 0.55 * d(),
+            ease: "back.out(1.7)",
+            stagger: { each: 0.07 * d(), from: "center" },
+            overwrite: true,
+          });
+          el.dataset.open = "true";
+        },
+
+        hideFan() {
+          if (!fan) return;
+          gsap.to(photos, {
+            opacity: 0,
+            scale: 0.6,
+            y: 12,
+            rotation: 0,
+            duration: 0.22 * d(),
+            ease: "power2.in",
+            stagger: 0.02 * d(),
+            overwrite: true,
+            onComplete: () => {
+              if (w.mode !== "fan") fan.style.visibility = "hidden";
+            },
+          });
+        },
+
+        close() {
+          const was = w.mode;
+          w.mode = "closed";
+          if (was === "card") w.hideCard();
+          if (was === "fan") w.hideFan();
+          el.removeAttribute("data-open");
+        },
+      };
+      words.add(w);
+
+      let lastType = "mouse";
+      el.addEventListener("pointerdown", (e) => {
+        lastType = e.pointerType;
+        if (e.pointerType !== "touch") return;
+        if ((e.target as Element).closest("[data-pv]")) return; // tapping the card follows its link
+        // touch: a tap opens it (the photos, for a word that has them), another tap closes it,
+        // and opening one closes the others
+        if (w.mode !== "closed") w.close();
+        else {
+          words.forEach((o) => o !== w && o.close());
+          if (fan) w.showFan();
+          else w.showCard();
+        }
+        e.preventDefault(); // no synthetic click on top of this tap
+      });
+
+      // mouse and pen: hover opens the card; the card lives inside the word, so moving onto it
+      // keeps it open
+      el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "touch") w.showCard();
+      });
+      el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "touch") w.close();
+      });
+
+      // a click on a word that has photos swaps the card for the photos, and back
+      const toggleFan = () => {
+        if (!fan) return;
+        if (w.mode === "fan") {
+          w.hideFan();
+          w.mode = "closed";
+          w.showCard();
+        } else {
+          w.showFan();
+        }
+      };
+      el.addEventListener("click", (e) => {
+        if (lastType === "touch") return;
+        if ((e.target as Element).closest("[data-pv]")) return;
+        toggleFan();
+      });
+
+      // keyboard: focus opens the card; Enter or Space opens the photos
+      el.addEventListener("focusin", () => {
+        if (el.matches(":focus-visible")) w.showCard();
+      });
+      el.addEventListener("focusout", (e) => {
+        if (!el.contains(e.relatedTarget as Node | null)) w.close();
+      });
+      el.addEventListener("keydown", (e) => {
+        if (!fan || e.target !== el) return;
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        toggleFan();
+      });
+    });
+
+    if (!outsideBound) {
+      outsideBound = true;
+      // a tap anywhere else closes whatever is open
+      document.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch") return;
+        if ((e.target as Element).closest("[data-word]")) return;
+        words.forEach((w) => w.close());
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") words.forEach((w) => w.close());
+      });
+      window.addEventListener("resize", () => words.forEach((w) => w.close()));
+    }
+  };
+
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>
