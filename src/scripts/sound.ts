@@ -1,7 +1,7 @@
-type SoundName = "click" | "hover" | "swoosh";
+type SoundName = "click" | "hover" | "swoosh" | "denied";
 
 const VOLUME = 0.35; // master volume, 0 to 1
-const TARGETS = "a[href], button, [role='button'], [data-sound]";
+const TARGETS = "a[href], button, [role='button'], [data-sound], [data-locked]";
 
 // Every visit starts silent. Only the sound button turns it on, and it stays on while you move
 // between pages (this module lives for the whole session). A full reload starts silent again.
@@ -68,8 +68,9 @@ const tone = (
   to: number,
   dur: number,
   peak: number,
+  delay = 0,
 ) => {
-  const t = c.currentTime;
+  const t = c.currentTime + delay;
   const osc = c.createOscillator();
   const g = c.createGain();
   osc.type = type;
@@ -236,12 +237,21 @@ const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   },
   // a soft breeze for the curtain
   swoosh: (c) => breeze(c),
+  // "not allowed": two short, low, falling notes, a dull buzz rather than a harsh beep.
+  // Used for anything marked data-locked (the Notes link, locked project links).
+  denied: (c) => {
+    tone(c, "triangle", 230, 170, 0.11, 0.5);
+    tone(c, "square", 230, 170, 0.11, 0.07);
+    tone(c, "triangle", 196, 128, 0.17, 0.5, 0.12);
+    tone(c, "square", 196, 128, 0.17, 0.07, 0.12);
+  },
 };
 
 const play = (name: SoundName) => {
   if (!enabled || !unlocked || !ctx) return;
   const now = performance.now();
-  if (now - (lastAt[name] ?? 0) < (name === "hover" ? 70 : 30)) return;
+  const gap = name === "hover" ? 70 : name === "denied" ? 450 : 30;
+  if (now - (lastAt[name] ?? 0) < gap) return;
   lastAt[name] = now;
   SOUNDS[name](ctx);
 };
@@ -275,7 +285,8 @@ const hit = (e: Event) => {
 document.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
   if (enabled) ensure();
-  if (hit(e)) play("click");
+  const el = hit(e);
+  if (el) play(el.hasAttribute("data-locked") ? "denied" : "click");
 });
 
 document.addEventListener("click", (e) => {
@@ -302,7 +313,16 @@ document.addEventListener("pointerover", (e) => {
   const el = hit(e);
   if (el === hot) return;
   hot = el;
-  if (el) play("hover");
+  if (el) play(el.hasAttribute("data-locked") ? "denied" : "hover");
+});
+
+// keyboard: tabbing onto a locked item says no, too
+document.addEventListener("focusin", (e) => {
+  const t = e.target;
+  if (!(t instanceof Element) || !t.matches("[data-locked]")) return;
+  if (!t.matches(":focus-visible")) return;
+  if (enabled) ensure();
+  play("denied");
 });
 
 // anything else can trigger a sound: window.dispatchEvent(new CustomEvent("sound:play", { detail: "swoosh" }))
