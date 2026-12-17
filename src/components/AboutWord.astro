@@ -78,14 +78,15 @@ const hasCard = !hasFan && Boolean(url);
     {hasFan && (
       <span class="fan" data-fan aria-hidden="true">
         {photos.map((src, i) => (
-          <img
+          <span
             class="fan-photo"
             data-fan-photo
-            data-src={src}
             data-r={angles[i]}
-            alt=""
+            data-label={`run ${i + 1}`}
             style={`--fx:${spread[i]}px;z-index:${i === 1 ? 3 : i === 0 ? 1 : 2}`}
-          />
+          >
+            <img data-src={src} alt="" />
+          </span>
         ))}
       </span>
     )}
@@ -458,19 +459,43 @@ const hasCard = !hasFan && Boolean(url);
     visibility: hidden;
     pointer-events: none;
   }
+  /* a framed screenshot. Until the real picture is in place (or if it is missing) the frame
+     shows a striped placeholder with its name, so the hover always has something to show. */
   .fan-photo {
     position: absolute;
     left: calc(var(--fx) - 2.875rem);
     bottom: 0.7rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
     width: 5.75rem;
     aspect-ratio: 9 / 16;
-    object-fit: cover;
     border: 3px solid #fff;
     border-radius: 0.7rem;
-    background: #e8e8e8;
-    box-shadow: 0 12px 26px -10px rgb(0 0 0 / 0.5);
+    background: repeating-linear-gradient(
+      135deg,
+      #ececec 0 8px,
+      #e2e2e2 8px 16px
+    );
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.12),
+      0 12px 26px -10px rgb(0 0 0 / 0.5);
     transform-origin: 50% 100%;
     opacity: 0;
+  }
+  .fan-photo::before {
+    content: attr(data-label);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8a8a8a;
+  }
+  .fan-photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 </style>
 
