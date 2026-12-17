@@ -1,0 +1,94 @@
+---
+// A link that is switched off for now. It looks like the live links around it, but it is struck
+// through on hover, carries a padlock, says no out loud (the error sound, when sound is on) and
+// explains itself. It is not a link at all: there is no href to follow.
+//
+//   <LockedLink />                          "Live ↗"
+//   <LockedLink label="View site ↗" />
+//   <LockedLink align="right" />            the note grows leftwards (for a link at the right edge)
+//
+// The error sound comes from the data-locked attribute, which sound.ts listens for.
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  label?: string;
+  /** which edge the note lines up with */
+  align?: "left" | "right";
+  class?: string;
+}
+
+const { label = "Live ↗", align = "left", class: extra = "" } = Astro.props;
+---
+
+<span
+  class:list={["locked-link", extra]}
+  data-locked
+  data-align={align}
+  tabindex="0"
+  role="link"
+  aria-disabled="true"
+>
+  <span class="ll-text">{label}</span>
+  <span class="ll-lock" aria-hidden="true">
+    <Icon name="lucide:lock" class="size-3" />
+  </span>
+  <span class="ll-note" role="status">
+    Project and/or URL has been subject to change
+  </span>
+</span>
+
+<style>
+  .locked-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--muted);
+    cursor: not-allowed;
+    outline: none;
+  }
+  .ll-lock {
+    display: inline-grid;
+    place-items: center;
+    opacity: 0.75;
+  }
+  .locked-link:hover .ll-text,
+  .locked-link:focus-visible .ll-text {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  /* the explanation fades in under the link */
+  .ll-note {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 0.4rem;
+    width: max-content;
+    max-width: min(16rem, 80vw);
+    font-family: var(--font-body, inherit);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted);
+    opacity: 0;
+    transform: translateY(-3px);
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 5;
+  }
+  .locked-link[data-align="right"] .ll-note {
+    left: auto;
+    right: 0;
+    text-align: right;
+  }
+  .locked-link:hover .ll-note,
+  .locked-link:focus .ll-note {
+    opacity: 1;
+    transform: none;
+  }
+</style>

@@ -13,6 +13,7 @@ const projects = defineCollection({
     image: z.string(),
     images: z.array(z.string()).optional(),
     live: z.string().optional(),
+    liveLocked: z.boolean().optional(),
     caseStudy: z.boolean().default(true),
   }),
 });

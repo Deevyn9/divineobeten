@@ -44,7 +44,7 @@ const sequence = (p: CollectionEntry<"projects">) => {
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Satisfy&display=swap"
   />
-  <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-12 pb-20">
+  <main class="mx-auto w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
     <!-- Header -->
     <div class="mb-10">
       <PageNav
@@ -57,7 +57,7 @@ const sequence = (p: CollectionEntry<"projects">) => {
       <div class="">
         <p class="font-display text-xl text-fg">
           Selected Work
-          <span>({projects.length})</span>
+          <span class="ml-1 text-xs text-muted">({projects.length})</span>
         </p>
 
         <p class="max-w-2xl text-sm leading-relaxed text-muted">
@@ -84,6 +84,7 @@ const sequence = (p: CollectionEntry<"projects">) => {
             image={project.data.image}
             slug={project.slug}
             live={project.data.live}
+            liveLocked={project.data.liveLocked ?? false}
             caseStudy={project.data.caseStudy ?? true}
             order={project.data.order}
           />

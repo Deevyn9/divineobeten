@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import PageNav from "../../components/PageNav.astro";
+import LockedLink from "../../components/LockedLink.astro";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
@@ -27,6 +28,7 @@ const {
   image,
   images,
   live,
+  liveLocked,
   caseStudy,
 } = project.data;
 ---
@@ -61,15 +63,22 @@ const {
         ))}
       </div>
       <div class="flex items-center gap-4">
-        {live && (
-          <a
-            href={live}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
-          >
-            Live ↗
-          </a>
+        {liveLocked ? (
+          <LockedLink
+            align="right"
+            class="font-display text-xs uppercase tracking-[0.2em]"
+          />
+        ) : (
+          live && (
+            <a
+              href={live}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
+            >
+              Live ↗
+            </a>
+          )
         )}
       </div>
     </div>
@@ -116,20 +125,29 @@ const {
             ))}
           </div>
         </div>
-        {live && (
+        {liveLocked ? (
           <div>
             <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
               Live
             </p>
-            <a
-              href={live}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-sm hover:underline underline-offset-4"
-            >
-              View site ↗
-            </a>
+            <LockedLink label="View site ↗" class="text-sm" />
           </div>
+        ) : (
+          live && (
+            <div>
+              <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
+                Live
+              </p>
+              <a
+                href={live}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sm hover:underline underline-offset-4"
+              >
+                View site ↗
+              </a>
+            </div>
+          )
         )}
       </aside>
     </div>

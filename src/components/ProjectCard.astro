@@ -1,4 +1,6 @@
 ---
+import LockedLink from "./LockedLink.astro";
+
 interface Props {
   title: string;
   category: string;
@@ -8,6 +10,7 @@ interface Props {
   image: string;
   slug: string;
   live?: string;
+  liveLocked?: boolean;
   caseStudy?: boolean;
   order?: number;
 }
@@ -21,6 +24,7 @@ const {
   image,
   slug,
   live,
+  liveLocked = false,
   caseStudy = true,
   order,
 } = Astro.props;
@@ -45,13 +49,11 @@ const {
     <p class="font-display text-xs uppercase tracking-[0.2em] text-muted">
       {category}
     </p>
-    {
-      order && (
-        <p class="font-display text-xs text-muted">
-          {String(order).padStart(2, "0")}
-        </p>
-      )
-    }
+    {order && (
+      <p class="font-display text-xs text-muted">
+        {String(order).padStart(2, "0")}
+      </p>
+    )}
   </div>
 
   <!-- Title + year -->
@@ -72,28 +74,26 @@ const {
 
   <!-- Tags -->
   <div class="flex flex-wrap gap-2">
-    {
-      tags.map((tag) => (
-        <span class="font-display text-xs px-3 py-1 border border-border text-muted">
-          {tag}
-        </span>
-      ))
-    }
+    {tags.map((tag) => (
+      <span class="font-display text-xs px-3 py-1 border border-border text-muted">
+        {tag}
+      </span>
+    ))}
   </div>
 
   <!-- Links -->
   <div class="flex items-center gap-4 mt-1">
-    {
-      caseStudy && (
-        <a
-          href={`/projects/${slug}`}
-          class="font-display text-sm tracking-wider text-fg hover:underline underline-offset-4 transition-all duration-200"
-        >
-          Deep Dive ↗
-        </a>
-      )
-    }
-    {
+    {caseStudy && (
+      <a
+        href={`/projects/${slug}`}
+        class="font-display text-sm tracking-wider text-fg hover:underline underline-offset-4 transition-all duration-200"
+      >
+        Deep Dive ↗
+      </a>
+    )}
+    {liveLocked ? (
+      <LockedLink class="font-display text-sm tracking-wider" />
+    ) : (
       live && (
         <a
           href={live}
@@ -104,6 +104,6 @@ const {
           Live ↗
         </a>
       )
-    }
+    )}
   </div>
 </article>
