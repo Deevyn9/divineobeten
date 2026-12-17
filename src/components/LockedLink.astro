@@ -3,8 +3,8 @@
 // through on hover, carries a padlock, says no out loud (the error sound, when sound is on) and
 // explains itself. It is not a link at all: there is no href to follow.
 //
-//   <LockedLink />                          "Live ↗"
-//   <LockedLink label="View site ↗" />
+//   <LockedLink />                          "Live" + padlock
+//   <LockedLink label="View site" />
 //   <LockedLink align="right" />            the note grows leftwards (for a link at the right edge)
 //
 // The error sound comes from the data-locked attribute, which sound.ts listens for.
@@ -17,7 +17,7 @@ interface Props {
   class?: string;
 }
 
-const { label = "Live ↗", align = "left", class: extra = "" } = Astro.props;
+const { label = "Live", align = "left", class: extra = "" } = Astro.props;
 ---
 
 <span
@@ -47,10 +47,14 @@ const { label = "Live ↗", align = "left", class: extra = "" } = Astro.props;
     cursor: not-allowed;
     outline: none;
   }
+  /* the label and padlock are quieter than live links; the note below stays readable */
+  .ll-text {
+    opacity: 0.5;
+  }
   .ll-lock {
     display: inline-grid;
     place-items: center;
-    opacity: 0.75;
+    opacity: 0.5;
   }
   .locked-link:hover .ll-text,
   .locked-link:focus-visible .ll-text {
