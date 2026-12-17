@@ -29,12 +29,16 @@ const {
   images,
   live,
   liveLocked,
-  caseStudy,
 } = project.data;
+
+// the cover first, then the other screens, without repeats
+const shots = [image, ...(images ?? [])].filter(
+  (src, i, all): src is string => Boolean(src) && all.indexOf(src) === i,
+);
 ---
 
 <Layout title={`Dive deeper in my work on ${title}`}>
-  <main class="mx-auto text-muted w-full xl:w-6xl px-5 xl:px-0 pt-24 pb-20">
+  <main class="mx-auto w-full px-5 pb-20 pt-12 text-muted xl:w-6xl xl:px-0">
     <!-- Trail: home / projects / this project -->
     <PageNav
       tone="projects"
@@ -42,143 +46,62 @@ const {
       crumbs={[{ label: "Projects", href: "/projects" }, { label: title }]}
     />
 
-    <!-- Header -->
-    <div class="mb-8">
-      <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-        {category} — {year}
-      </p>
-      <h1 class="text-3xl md:text-5xl text-fg font-normal mb-4 max-w-3xl">
-        {title}
-      </h1>
-      <p class="text-sm text-muted leading-relaxed max-w-2xl">{description}</p>
-    </div>
-
-    <!-- Tags + links -->
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-12">
-      <div class="flex flex-wrap gap-2">
-        {tags.map((tag) => (
-          <span class="font-display text-xs px-3 py-1 border border-border text-muted">
-            {tag}
-          </span>
-        ))}
-      </div>
-      <div class="flex items-center gap-4">
-        {liveLocked || !live ? (
-          <LockedLink
-            align="right"
-            class="font-display text-xs uppercase tracking-[0.2em]"
-          />
-        ) : (
-          <a
-            href={live}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
-          >
-            Live ↗
-          </a>
-        )}
-      </div>
-    </div>
-
-    <!-- Hero image -->
-    <div class="w-full aspect-video bg-bg2 overflow-hidden mb-16">
-      <img
-        src={image}
-        alt={title}
-        class="w-full h-full object-cover"
-        loading="lazy"
-        decoding="async"
-      />
-    </div>
-
-    <!-- Case study content -->
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-16 mb-8">
-      <!-- Main content -->
-      <div class="prose prose-neutral dark:prose-invert max-w-none">
-        <Content />
-      </div>
-
-      <!-- Sidebar -->
-      <aside class="flex flex-col gap-8 lg:pt-1">
+    <!-- Desktop: the summary stays put on the left while the screens scroll on the right.
+         Mobile: the summary first, then the screens in a row you swipe sideways. -->
+    <div class="mt-6 grid gap-10 lg:grid-cols-[minmax(0,24rem)_1fr] lg:items-start lg:gap-16">
+      <!-- Summary -->
+      <section class="flex flex-col gap-6 lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto lg:pb-4">
         <div>
-          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
-            Category
+          <p class="mb-3 font-display text-xs uppercase tracking-[0.2em] text-muted">
+            {category} — {year}
           </p>
-          <p class="text-sm">{category}</p>
+          <h1 class="mb-4 text-3xl font-normal text-fg md:text-4xl">{title}</h1>
+          <p class="text-sm leading-relaxed text-muted">{description}</p>
         </div>
-        <div>
-          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
-            Year
-          </p>
-          <p class="text-sm">{year}</p>
+
+        <div class="flex flex-wrap gap-2">
+          {tags.map((tag) => (
+            <span class="border border-border px-3 py-1 font-display text-xs text-muted">
+              {tag}
+            </span>
+          ))}
         </div>
-        <div>
-          <p class="font-display font-medium text-xs uppercase tracking-[0.2em] text-fg mb-3">
-            Stack
-          </p>
-          <div class="flex flex-col gap-1">
-            {tags.map((tag) => (
-              <p class="text-sm">{tag}</p>
-            ))}
-          </div>
-        </div>
-        {liveLocked || !live ? (
-          <div>
-            <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-              Live
-            </p>
-            <LockedLink label="View site" class="text-sm" />
-          </div>
-        ) : (
-          <div>
-            <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-              Live
-            </p>
+
+        <div class="flex items-center gap-4">
+          {liveLocked || !live ? (
+            <LockedLink class="font-display text-xs uppercase tracking-[0.2em]" />
+          ) : (
             <a
               href={live}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-sm hover:underline underline-offset-4"
+              class="font-display text-xs uppercase tracking-[0.2em] text-fg underline-offset-4 hover:underline"
             >
-              View site ↗
+              Live ↗
             </a>
-          </div>
-        )}
-      </aside>
-    </div>
+          )}
+        </div>
 
-    <!-- Extra images grid -->
-    <p class="font-display text-sm text-muted mb-2 mt-5 italic">
-      Selected Screens
-    </p>
-    {images && images.length > 0 && (
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-        {images.map((img, i) => (
-          <div class="w-full bg-bg2/50 p-5 overflow-hidden">
+        <!-- the write-up, kept compact so it fits beside the screens -->
+        <div class="prose prose-sm prose-neutral max-w-none border-t border-border pt-6 dark:prose-invert">
+          <Content />
+        </div>
+      </section>
+
+      <!-- Screens -->
+      <div class="-mx-5 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:snap-none lg:flex-col lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
+        {shots.map((src, i) => (
+          <div class="w-[82%] shrink-0 snap-center overflow-hidden bg-bg2/50 sm:w-[60%] lg:w-full lg:shrink">
             <img
-              src={img}
-              alt={`${title} screenshot ${i + 1}`}
-              class="w-full h-full object-cover"
-              loading="lazy"
+              src={src}
+              alt={`${title} screen ${i + 1}`}
+              class="block h-auto w-full"
+              loading={i === 0 ? "eager" : "lazy"}
               decoding="async"
             />
           </div>
         ))}
       </div>
-    )}
-
-    <!-- Back Home -->
-    <div class="border-t border-border pt-12">
-      <a
-        href="/"
-        class="group inline-flex items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted hover:text-fg transition-colors duration-200"
-      >
-        <span class="group-hover:-translate-x-0.5 transition-transform duration-200">
-          ←
-        </span>
-        Back Home
-      </a>
     </div>
   </main>
 </Layout>
