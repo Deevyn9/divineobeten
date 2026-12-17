@@ -111,3 +111,28 @@ export const songs: Song[] = [
     url: "https://open.spotify.com/",
   },
 ];
+
+// ---------- paper cutouts (scattered around the About page) ----------
+// Drop transparent PNGs into public/about/cutouts/. One that isn't there yet shows as a labelled
+// blank paper tile, so you can see the layout before the pictures exist. Add, remove or move
+// any of them: x and y are a percentage of the page (wide screens only), r is the tilt in
+// degrees and w the width in px.
+export type Cutout = {
+  label: string;
+  src: string;
+  x: number;
+  y: number;
+  r: number;
+  w: number;
+};
+
+export const cutouts: Cutout[] = [
+  { label: "Ronaldo", src: "/about/cutouts/ronaldo.png", x: 1, y: 12, r: -8, w: 150 },
+  { label: "Man United", src: "/about/cutouts/united.png", x: 87, y: 9, r: 7, w: 115 },
+  { label: "Headphones", src: "/about/cutouts/headphones.png", x: 9, y: 31, r: 6, w: 105 },
+  { label: "Ichigo", src: "/about/ichigo.png", x: 2, y: 46, r: 5, w: 160 },
+  { label: "Spider-Man", src: "/about/cutouts/spiderman.png", x: 85, y: 34, r: -6, w: 150 },
+  { label: "Spotify", src: "/about/cutouts/spotify.png", x: 89, y: 58, r: 9, w: 100 },
+  { label: "Controller", src: "/about/cutouts/controller.png", x: 3, y: 72, r: -5, w: 130 },
+  { label: "Dumbbell", src: "/about/cutouts/dumbbell.png", x: 84, y: 80, r: 6, w: 130 },
+];

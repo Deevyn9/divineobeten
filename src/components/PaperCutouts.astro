@@ -1,0 +1,155 @@
+---
+// Paper cutouts: little pictures of the things that make up the person, cut out and stuck on the
+// page at odd angles. On a wide screen they sit in the margins at the positions set in
+// data/about.ts; on a small one they become a tilted row. They are decoration, so they are hidden
+// from screen readers, and they sit behind the text.
+//
+// A picture that is missing shows as a labelled blank paper tile instead.
+import { cutouts } from "../data/about";
+---
+
+<div class="cuts" aria-hidden="true">
+  {cutouts.map((c, i) => (
+    <figure
+      class="cut"
+      style={`--x:${c.x}%;--y:${c.y}%;--r:${c.r}deg;--w:${c.w}px;--d:${(i % 4) * 0.35}s`}
+    >
+      <span class="cut-tile">{c.label}</span>
+      <img data-cut src={c.src} alt="" loading="lazy" decoding="async" />
+    </figure>
+  ))}
+</div>
+
+<style>
+  /* small screens: a wrapped, tilted row between the intro and the skills */
+  .cuts {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.25rem 1rem;
+    margin: 3rem auto 0;
+    max-width: 22rem;
+  }
+  .cut {
+    --size: calc(var(--w) * 0.55);
+    position: relative;
+    width: var(--size);
+    margin: 0;
+    transform: rotate(var(--r));
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* the paper edge: a stiff white outline all the way round whatever the shape is, then a soft
+     shadow under it */
+  .cut img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff)
+      drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+      drop-shadow(0 7px 7px rgb(0 0 0 / 0.28));
+  }
+
+  /* the placeholder tile: shown when there is no picture (the picture covers it when there is) */
+  .cut-tile {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.4rem;
+    text-align: center;
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a8a8a;
+    background: #fff;
+    border: 1px dashed #c9c9c9;
+    box-shadow: 0 7px 14px -6px rgb(0 0 0 / 0.3);
+    aspect-ratio: 1 / 1.15;
+  }
+  .cut:has(img[data-ok]) .cut-tile {
+    display: none;
+  }
+  .cut img:not([data-ok]) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* until the picture has loaded, keep the tile's size so the layout doesn't jump */
+  .cut {
+    aspect-ratio: 1 / 1.15;
+  }
+  .cut:has(img[data-ok]) {
+    aspect-ratio: auto;
+  }
+
+  /* wide screens: scattered in the margins, behind the text */
+  @media (min-width: 1024px) {
+    .cuts {
+      position: absolute;
+      inset: 0;
+      display: block;
+      margin: 0;
+      max-width: none;
+      pointer-events: none;
+    }
+    .cut {
+      --size: calc(var(--w) * 0.8px / 1px);
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: calc(var(--w) * 0.8px);
+      pointer-events: auto;
+      animation: cut-in 0.7s var(--d) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .cut:hover {
+      transform: rotate(calc(var(--r) * 1.6)) translateY(-6px) scale(1.04);
+    }
+  }
+  @media (min-width: 1280px) {
+    .cut {
+      width: calc(var(--w) * 1px);
+    }
+  }
+
+  /* each one is pressed onto the page, dropping in from a little above, turning as it lands */
+  @keyframes cut-in {
+    from {
+      opacity: 0;
+      transform: rotate(calc(var(--r) - 10deg)) translateY(-14px) scale(1.06);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(var(--r));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cut {
+      animation: none;
+      transition: none;
+    }
+    .cut:hover {
+      transform: rotate(var(--r));
+    }
+  }
+</style>
+
+<script>
+  // mark a picture as present once it has loaded; a missing one never gets the mark, so its tile stays
+  const mark = () => {
+    document
+      .querySelectorAll<HTMLImageElement>("img[data-cut]")
+      .forEach((img) => {
+        const ok = () => {
+          if (img.naturalWidth > 0) img.setAttribute("data-ok", "");
+        };
+        if (img.complete) ok();
+        else img.addEventListener("load", ok, { once: true });
+      });
+  };
+  document.addEventListener("astro:page-load", mark);
+  mark();
+</script>
