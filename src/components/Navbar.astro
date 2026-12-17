@@ -76,8 +76,7 @@ const links = [
                 data-label={link.label}
                 class="nav-link relative inline-block text-center outline-none"
               >
-                <span class="nl-first">{link.label[0]}</span>
-                <span class="nl-rest">{link.label.slice(1)}</span>
+                {link.label}
                 <span
                   class="nav-arrow"
                   data-type={link.type}
@@ -149,33 +148,6 @@ const links = [
   .nav-link:focus-visible {
     color: var(--nav-fg, var(--fg));
     font-weight: 650;
-  }
-
-  /* hover (mouse only): the first letter leans forward and eases the rest of the word along.
-     only transforms move, so the letter spacing and the link's width never change */
-  .nl-first,
-  .nl-rest {
-    display: inline-block;
-    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .nl-first {
-    transform-origin: 0% 100%;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .nav-link:not(.nav-locked):hover .nl-first,
-    .nav-link:not(.nav-locked):focus-visible .nl-first {
-      transform: skewX(-16deg);
-    }
-    .nav-link:not(.nav-locked):hover .nl-rest,
-    .nav-link:not(.nav-locked):focus-visible .nl-rest {
-      transform: translateX(2px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nav-link:hover .nl-first,
-    .nav-link:hover .nl-rest {
-      transform: none;
-    }
   }
 
   /* the arrow sits to the right of the label and never takes up layout space */
@@ -318,37 +290,8 @@ const links = [
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", () => syncNavTone());
 
-  // Splitting a word into two pieces (for the hover lean) stops the browser kerning the pair of
-  // letters where the split is: "W" and "o" in "Work" would sit further apart than before.
-  // So the kerning of that pair is measured with the very same font and handed back to the rest
-  // of the word as a negative margin. At rest, every word has exactly the spacing it always had.
-  const restoreKerning = () => {
-    const ctx = document.createElement("canvas").getContext("2d");
-    if (!ctx) return;
-    document
-      .querySelectorAll<HTMLElement>(".nav-link:not(.nav-locked)")
-      .forEach((link) => {
-        const first = link.querySelector<HTMLElement>(".nl-first");
-        const rest = link.querySelector<HTMLElement>(".nl-rest");
-        const a = first?.textContent ?? "";
-        const b = (rest?.textContent ?? "").charAt(0);
-        if (!first || !rest || !a || !b) return;
-        const cs = getComputedStyle(link);
-        ctx.font = `${cs.fontStyle} 400 ${cs.fontSize} ${cs.fontFamily}`; // the resting weight
-        const pair =
-          ctx.measureText(a + b).width -
-          ctx.measureText(a).width -
-          ctx.measureText(b).width;
-        rest.style.marginLeft = `${pair}px`;
-      });
-  };
-
   document.addEventListener("astro:page-load", () => {
     lastScrollY = window.scrollY;
     syncNavTone();
-    restoreKerning();
   });
-  // the web font arrives after the page does: measure again once it has
-  document.fonts?.ready.then(restoreKerning);
-  document.fonts?.addEventListener("loadingdone", restoreKerning);
 </script>
