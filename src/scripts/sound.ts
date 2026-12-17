@@ -223,6 +223,50 @@ const setWave = (level: number) => {
   }
 };
 
+// "errrr": a low sawtooth growl with a fast wobble on its pitch and volume, sliding down a little,
+// like a game saying "nope". Rough on purpose, but short and quiet enough not to be annoying.
+const buzz = (c: AudioContext) => {
+  const t = c.currentTime;
+  const dur = 0.38;
+
+  const osc = c.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(95, t + dur);
+
+  // pitch wobble gives the rasp
+  const vib = c.createOscillator();
+  vib.frequency.value = 34;
+  const vibDepth = c.createGain();
+  vibDepth.gain.value = 14;
+  vib.connect(vibDepth).connect(osc.frequency);
+
+  // volume chops at the same speed: the "r-r-r-r"
+  const chop = c.createOscillator();
+  chop.type = "square";
+  chop.frequency.value = 34;
+  const chopDepth = c.createGain();
+  chopDepth.gain.value = 0.25;
+
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 900;
+  lp.Q.value = 2;
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+  g.gain.setValueAtTime(0.3, t + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  chop.connect(chopDepth).connect(g.gain);
+
+  osc.connect(lp).connect(g).connect(out());
+  for (const o of [osc, vib, chop]) {
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  }
+};
+
 const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   // soft low "thock" with a little air on top
   click: (c) => {
@@ -239,18 +283,13 @@ const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   swoosh: (c) => breeze(c),
   // "not allowed": two short, low, falling notes, a dull buzz rather than a harsh beep.
   // Used for anything marked data-locked (the Notes link, locked project links).
-  denied: (c) => {
-    tone(c, "triangle", 230, 170, 0.11, 0.5);
-    tone(c, "square", 230, 170, 0.11, 0.07);
-    tone(c, "triangle", 196, 128, 0.17, 0.5, 0.12);
-    tone(c, "square", 196, 128, 0.17, 0.07, 0.12);
-  },
+  denied: (c) => buzz(c),
 };
 
 const play = (name: SoundName) => {
   if (!enabled || !unlocked || !ctx) return;
   const now = performance.now();
-  const gap = name === "hover" ? 70 : name === "denied" ? 450 : 30;
+  const gap = name === "hover" ? 70 : name === "denied" ? 500 : 30;
   if (now - (lastAt[name] ?? 0) < gap) return;
   lastAt[name] = now;
   SOUNDS[name](ctx);
