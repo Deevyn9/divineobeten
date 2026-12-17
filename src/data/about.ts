@@ -1,9 +1,10 @@
 // Everything personal on the About page lives here, so the page itself stays about layout.
 // Anything marked TODO is a stand-in: replace it with your own before shipping.
 
-// ---------- profile cards (music, gym, running and anime) ----------
-// Pictures go in public/about/. A picture that isn't there is simply left out of the card.
-// A card with a `url` is one link to that profile. A card without one is not a link at all.
+// ---------- profile cards (music, gym and anime) and the Strava screenshots (running) ----------
+// Pictures go in public/about/. A picture that isn't there is simply left out.
+// A card has a `url` and is one link to that profile. Running has no card: it has `photos`, and
+// hovering the word shows them above it.
 export type Profile = {
   platform: string;
   /** the card's accent colour, and the text colour that sits on it */
@@ -20,12 +21,12 @@ export type Profile = {
   stats?: { value: string; label: string }[];
   /** the label on the button at the bottom of the card */
   cta?: string;
-  /** your profile link. leave it out if people can't open your profile (as with Strava) */
+  /** your profile link (every card has one) */
   url?: string;
   avatar?: string;
   /** a wide photo across the top of the card (the gym) */
   photo?: string;
-  /** pictures that fan out above the word when it is clicked (Strava screenshots of your longest runs) */
+  /** screenshots shown above the word on hover, at -4, 0 and 45 degrees (no card). Strava only */
   photos?: string[];
   /** a cutout that stands beside the card and spills past its edge (the anime) */
   cutout?: string;
@@ -59,12 +60,9 @@ export const profiles: Record<"music" | "gym" | "running" | "anime", Profile> = 
   running: {
     platform: "Strava",
     accent: "#FC4C02",
-    name: "Divine", // TODO
-    // No handle and no url: your Strava profile isn't public, so this card is not a link.
-    // Clicking the word (or the card) fans out screenshots of your longest runs instead.
-    line: "Screenshots of my longest runs",
-    cta: "See my longest runs",
-    // three Strava screenshots, straight from your phone: left, middle, right
+    name: "Divine",
+    // No card and no link: hovering "running" shows these three Strava screenshots above the word,
+    // left (-4deg), middle (0deg) and right (45deg).
     photos: ["/about/run-1.jpg", "/about/run-2.jpg", "/about/run-3.jpg"], // TODO: add these screenshots
   },
   anime: {

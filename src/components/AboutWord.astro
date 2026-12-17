@@ -3,13 +3,13 @@
 // its own colour. Words that do nothing get no underline: leave them as plain text.
 //
 //   <AboutWord kind="music">music</AboutWord>                     a profile card on hover
-//   <AboutWord kind="running">running</AboutWord>                 a card on hover, screenshots on click
+//   <AboutWord kind="running">running</AboutWord>                 three screenshots above the word on hover (no card)
 //   <AboutWord modal color="#14B8A6">songs everyone should…</AboutWord>   opens the listening room
 //
-// The card floats just above the word (below it if there is no room), is kept on screen, fades in
-// with a little movement and fades out when the pointer leaves. A card with a profile link is one
-// link; a card without one (Strava) is not. On touch, a tap opens it and a tap anywhere else closes
-// it. Pictures are only fetched the first time something opens.
+// A card floats just above the word (below it if there is no room), is kept on screen, fades in
+// with a little movement and fades out when the pointer leaves. A card is one link to the profile.
+// Running has no card and no link: its screenshots simply appear above the word. On touch, a tap
+// opens it and a tap anywhere else closes it. Pictures are only fetched the first time something opens.
 
 import { profiles } from "../data/about";
 
@@ -43,15 +43,13 @@ const line = (width: number) =>
 // quiet at rest, firmer on hover
 const style = `--sq:${line(1.6)};--sq-h:${line(2.2)}`;
 
-// a card with a profile link is an <a>; one without (Strava) is not a link at all
-const Card = profile?.url ? "a" : "span";
-const cardAttrs = profile?.url
-  ? { href: profile.url, target: "_blank", rel: "noopener noreferrer" }
-  : { role: "button" };
-
+// a word with screenshots shows only those, never a card. Any other word shows its profile card.
 const photos = profile?.photos?.slice(0, 3) ?? [];
-const angles = [-30, 0, 30];
-const spread = [-52, 0, 52];
+const angles = [-4, 0, 45]; // left, middle, right, in degrees
+const spread = [-66, 0, 66]; // how far each one sits from the middle, in px
+const url = profile?.url;
+const hasFan = photos.length > 0;
+const hasCard = !hasFan && Boolean(url);
 ---
 
 {modal ? (
@@ -66,7 +64,7 @@ const spread = [-52, 0, 52];
   >
     <slot />
   </span>
-) : profile ? (
+) : profile && (hasFan || hasCard) ? (
   <span
     class="word"
     style={style}
@@ -74,12 +72,10 @@ const spread = [-52, 0, 52];
     data-sound
     data-word
     data-kind={kind}
-    data-fan-word={photos.length ? "" : undefined}
-    role={photos.length ? "button" : undefined}
   >
     <slot />
 
-    {photos.length > 0 && (
+    {hasFan && (
       <span class="fan" data-fan aria-hidden="true">
         {photos.map((src, i) => (
           <img
@@ -94,85 +90,90 @@ const spread = [-52, 0, 52];
       </span>
     )}
 
-    <span
-      class="pv"
-      data-pv
-      data-side="above"
-      role="group"
-      aria-label={`${profile.platform}`}
-    >
-      <Card
-        class="pv-card"
-        data-pv-card
-        data-dark={profile.dark ? "" : undefined}
-        data-private={profile.url ? undefined : ""}
-        style={`--acc:${profile.accent};--on:${profile.onAccent ?? "#fff"}`}
-        {...cardAttrs}
+    {hasCard && url && (
+      <span
+        class="pv"
+        data-pv
+        data-side="above"
+        role="group"
+        aria-label={profile.platform}
       >
-        {profile.photo && (
-          <span class="pv-hero">
-            <img data-src={profile.photo} alt="" />
-          </span>
-        )}
-
-        <span class="pv-top">
-          <span class="pv-plat">
-            <i class="pv-dot" />
-            {profile.platform}
-          </span>
-          {kind === "music" && (
-            <span class="pv-eq" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
+        <a
+          class="pv-card"
+          data-pv-card
+          data-dark={profile.dark ? "" : undefined}
+          style={`--acc:${profile.accent};--on:${profile.onAccent ?? "#fff"}`}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {profile.photo && (
+            <span class="pv-hero">
+              <img data-src={profile.photo} alt="" />
             </span>
           )}
-        </span>
 
-        <span class="pv-row">
-          <span class="pv-avatar">
-            {profile.avatar ? (
-              <img data-src={profile.avatar} alt="" />
-            ) : (
-              profile.name.charAt(0)
+          <span class="pv-top">
+            <span class="pv-plat">
+              <i class="pv-dot" />
+              {profile.platform}
+            </span>
+            {kind === "music" && (
+              <span class="pv-eq" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             )}
           </span>
-          <span class="pv-id">
-            <span class="pv-name">{profile.name}</span>
-            {profile.handle && <span class="pv-handle">{profile.handle}</span>}
+
+          <span class="pv-row">
+            <span class="pv-avatar">
+              {profile.avatar ? (
+                <img data-src={profile.avatar} alt="" />
+              ) : (
+                profile.name.charAt(0)
+              )}
+            </span>
+            <span class="pv-id">
+              <span class="pv-name">{profile.name}</span>
+              {profile.handle && (
+                <span class="pv-handle">{profile.handle}</span>
+              )}
+            </span>
           </span>
-        </span>
 
-        {profile.line && <span class="pv-line">{profile.line}</span>}
+          {profile.line && <span class="pv-line">{profile.line}</span>}
 
-        {profile.stats && profile.stats.length > 0 && (
-          <span class="pv-stats">
-            {profile.stats.map((s) => (
-              <span class="pv-stat">
-                <b>{s.value}</b> {s.label}
-              </span>
-            ))}
+          {profile.stats && profile.stats.length > 0 && (
+            <span class="pv-stats">
+              {profile.stats.map((s) => (
+                <span class="pv-stat">
+                  <b>{s.value}</b> {s.label}
+                </span>
+              ))}
+            </span>
+          )}
+
+          <span class="pv-cta">
+            {profile.cta ?? "Open profile"}
+            <span class="pv-arrow" aria-hidden="true">
+              ↗
+            </span>
           </span>
-        )}
 
-        <span class="pv-cta">
-          {profile.cta ?? "Open profile"}
-          <span class="pv-arrow" aria-hidden="true">
-            {profile.url ? "↗" : "↑"}
-          </span>
-        </span>
-
-        {profile.cutout && (
-          <img
-            class="pv-cutout"
-            data-pv-cutout
-            data-src={profile.cutout}
-            alt=""
-          />
-        )}
-      </Card>
-    </span>
+          {profile.cutout && (
+            <img
+              class="pv-cutout"
+              data-pv-cutout
+              data-src={profile.cutout}
+              alt=""
+            />
+          )}
+        </a>
+      </span>
+    )}
   </span>
 ) : (
   <span>
@@ -199,7 +200,6 @@ const spread = [-52, 0, 52];
   .word[data-open="true"] {
     background-image: var(--sq-h);
   }
-  .word[data-fan-word],
   .word[role="button"] {
     cursor: pointer;
   }
@@ -243,9 +243,6 @@ const spread = [-52, 0, 52];
     border-radius: 1rem;
     box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45);
     opacity: 0;
-  }
-  .pv-card[data-private] {
-    cursor: pointer;
   }
   .pv-card[data-dark] {
     color: #fff;
@@ -417,8 +414,7 @@ const spread = [-52, 0, 52];
     color: #fff;
   }
 
-  /* the button: for a link card the whole card is the link and this just says so;
-     for the Strava card it opens the screenshots */
+  /* the button: the whole card is the link, this just says so */
   .pv-cta {
     display: flex;
     align-items: center;
@@ -449,9 +445,9 @@ const spread = [-52, 0, 52];
     filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
   }
 
-  /* ---------- the screenshots that fan out on click ----------
-     Three phone screenshots hang from a point just above the word: one straight, one tipped 30
-     degrees either way, each turning about its own bottom edge. */
+  /* ---------- the Strava screenshots ----------
+     No card: three phone screenshots stand just above the word while it is hovered, tipped -4, 0
+     and 45 degrees, each turning about its own bottom edge. */
   .fan {
     position: absolute;
     left: 50%;
@@ -465,7 +461,7 @@ const spread = [-52, 0, 52];
   .fan-photo {
     position: absolute;
     left: calc(var(--fx) - 2.875rem);
-    bottom: 0.6rem;
+    bottom: 0.7rem;
     width: 5.75rem;
     aspect-ratio: 9 / 16;
     object-fit: cover;
@@ -487,21 +483,20 @@ const spread = [-52, 0, 52];
   const PAD = 12; // keep this far from the screen's edges
   const CUTOUT_OVERHANG = 64; // how far the cutout sticks out of the card's right edge
   const CUTOUT_HEIGHT = 144;
-  const FAN_HALF_WIDTH = 130; // roughly half the width of the fanned screenshots
+  // how far the screenshots reach from the middle of the word (the 45 degree one reaches furthest right)
+  const FAN_LEFT = 112;
+  const FAN_RIGHT = 190;
 
   type W = {
     el: HTMLElement;
-    pv: HTMLElement;
-    card: HTMLElement;
+    pv: HTMLElement | null;
+    card: HTMLElement | null;
     cutout: HTMLElement | null;
     fan: HTMLElement | null;
     photos: HTMLElement[];
-    mode: "closed" | "card" | "fan";
+    open: boolean;
     loaded: boolean;
-    showCard: () => void;
-    hideCard: () => void;
-    showFan: () => void;
-    hideFan: () => void;
+    show: () => void;
     close: () => void;
   };
   const words = new Set<W>();
@@ -521,6 +516,7 @@ const spread = [-52, 0, 52];
 
   // the card sits above the word if there is room, otherwise below; slid sideways to stay on screen
   const placeCard = (w: W) => {
+    if (!w.pv || !w.card) return;
     w.pv.style.setProperty("--dx", "0px");
     w.pv.dataset.side = "above";
 
@@ -544,9 +540,9 @@ const spread = [-52, 0, 52];
     const word = w.el.getBoundingClientRect();
     const middle = word.left + word.width / 2;
     let dx = 0;
-    if (middle - FAN_HALF_WIDTH < PAD) dx = PAD - (middle - FAN_HALF_WIDTH);
-    else if (middle + FAN_HALF_WIDTH > window.innerWidth - PAD)
-      dx = window.innerWidth - PAD - (middle + FAN_HALF_WIDTH);
+    if (middle - FAN_LEFT < PAD) dx = PAD - (middle - FAN_LEFT);
+    else if (middle + FAN_RIGHT > window.innerWidth - PAD)
+      dx = window.innerWidth - PAD - (middle + FAN_RIGHT);
     w.fan.style.setProperty("--dx", `${dx}px`);
   };
 
@@ -559,18 +555,116 @@ const spread = [-52, 0, 52];
 
       const pv = el.querySelector<HTMLElement>("[data-pv]");
       const card = el.querySelector<HTMLElement>("[data-pv-card]");
-      if (!pv || !card) return;
       const cutout = el.querySelector<HTMLElement>("[data-pv-cutout]");
       const fan = el.querySelector<HTMLElement>("[data-fan]");
       const photos = Array.from(
         el.querySelectorAll<HTMLElement>("[data-fan-photo]"),
       );
+      if (!fan && !(pv && card)) return;
 
-      gsap.set(card, { opacity: 0, y: 8, scale: 0.96 });
+      if (card) gsap.set(card, { opacity: 0, y: 8, scale: 0.96 });
       if (cutout) gsap.set(cutout, { opacity: 0, x: 14 });
       gsap.set(photos, { opacity: 0, scale: 0.5, y: 18, rotation: 0 });
 
       const d = () => (reduced() ? 0 : 1);
+
+      const showCard = () => {
+        if (!pv || !card) return;
+        load(w);
+        pv.style.visibility = "visible";
+        pv.dataset.open = "true";
+        placeCard(w);
+
+        const dir = pv.dataset.side === "below" ? -1 : 1;
+        if (Number(gsap.getProperty(card, "opacity")) < 0.05) {
+          gsap.set(card, {
+            y: 8 * dir,
+            scale: 0.96,
+            transformOrigin: dir === 1 ? "50% 100%" : "50% 0%",
+          });
+        }
+        gsap.to(card, {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.35 * d(),
+          ease: "power3.out",
+          overwrite: true,
+        });
+        if (cutout) {
+          gsap.to(cutout, {
+            opacity: 1,
+            x: 0,
+            duration: 0.45 * d(),
+            delay: 0.08 * d(),
+            ease: "power3.out",
+            overwrite: true,
+          });
+        }
+      };
+
+      const hideCard = () => {
+        if (!pv || !card) return;
+        const dir = pv.dataset.side === "below" ? -1 : 1;
+        gsap.to(card, {
+          opacity: 0,
+          y: 6 * dir,
+          scale: 0.98,
+          duration: 0.22 * d(),
+          ease: "power2.in",
+          overwrite: true,
+          onComplete: () => {
+            if (!w.open) {
+              pv.style.visibility = "hidden"; // out of the way, and out of the tab order
+              delete pv.dataset.open;
+            }
+          },
+        });
+        if (cutout) {
+          gsap.to(cutout, {
+            opacity: 0,
+            x: 10,
+            duration: 0.18 * d(),
+            overwrite: true,
+          });
+        }
+      };
+
+      // the screenshots rise from the word and settle at their own angles
+      const showFan = () => {
+        if (!fan) return;
+        load(w);
+        fan.style.visibility = "visible";
+        placeFan(w);
+        gsap.to(photos, {
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          rotation: (_i: number, t: Element) =>
+            Number((t as HTMLElement).dataset.r ?? 0),
+          duration: 0.55 * d(),
+          ease: "back.out(1.7)",
+          stagger: { each: 0.07 * d(), from: "center" },
+          overwrite: true,
+        });
+      };
+
+      const hideFan = () => {
+        if (!fan) return;
+        gsap.to(photos, {
+          opacity: 0,
+          scale: 0.6,
+          y: 12,
+          rotation: 0,
+          duration: 0.22 * d(),
+          ease: "power2.in",
+          stagger: 0.02 * d(),
+          overwrite: true,
+          onComplete: () => {
+            if (!w.open) fan.style.visibility = "hidden";
+          },
+        });
+      };
 
       const w: W = {
         el,
@@ -579,178 +673,53 @@ const spread = [-52, 0, 52];
         cutout,
         fan,
         photos,
-        mode: "closed",
+        open: false,
         loaded: false,
-
-        showCard() {
-          if (w.mode !== "closed") return;
-          w.mode = "card";
-          load(w);
-          pv.style.visibility = "visible";
-          pv.dataset.open = "true";
-          placeCard(w);
-
-          const dir = pv.dataset.side === "below" ? -1 : 1;
-          if (Number(gsap.getProperty(card, "opacity")) < 0.05) {
-            gsap.set(card, {
-              y: 8 * dir,
-              scale: 0.96,
-              transformOrigin: dir === 1 ? "50% 100%" : "50% 0%",
-            });
-          }
-          gsap.to(card, {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.35 * d(),
-            ease: "power3.out",
-            overwrite: true,
-          });
-          if (cutout) {
-            gsap.to(cutout, {
-              opacity: 1,
-              x: 0,
-              duration: 0.45 * d(),
-              delay: 0.08 * d(),
-              ease: "power3.out",
-              overwrite: true,
-            });
-          }
+        show() {
+          if (w.open) return;
+          w.open = true;
           el.dataset.open = "true";
+          if (fan) showFan();
+          else showCard();
         },
-
-        hideCard() {
-          const dir = pv.dataset.side === "below" ? -1 : 1;
-          gsap.to(card, {
-            opacity: 0,
-            y: 6 * dir,
-            scale: 0.98,
-            duration: 0.22 * d(),
-            ease: "power2.in",
-            overwrite: true,
-            onComplete: () => {
-              if (w.mode !== "card") {
-                pv.style.visibility = "hidden"; // out of the way, and out of the tab order
-                delete pv.dataset.open;
-              }
-            },
-          });
-          if (cutout) {
-            gsap.to(cutout, {
-              opacity: 0,
-              x: 10,
-              duration: 0.18 * d(),
-              overwrite: true,
-            });
-          }
-        },
-
-        showFan() {
-          if (!fan || w.mode === "fan") return;
-          if (w.mode === "card") w.hideCard();
-          w.mode = "fan";
-          load(w);
-          fan.style.visibility = "visible";
-          placeFan(w);
-          gsap.to(photos, {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            rotation: (_i: number, t: Element) =>
-              Number((t as HTMLElement).dataset.r ?? 0),
-            duration: 0.55 * d(),
-            ease: "back.out(1.7)",
-            stagger: { each: 0.07 * d(), from: "center" },
-            overwrite: true,
-          });
-          el.dataset.open = "true";
-        },
-
-        hideFan() {
-          if (!fan) return;
-          gsap.to(photos, {
-            opacity: 0,
-            scale: 0.6,
-            y: 12,
-            rotation: 0,
-            duration: 0.22 * d(),
-            ease: "power2.in",
-            stagger: 0.02 * d(),
-            overwrite: true,
-            onComplete: () => {
-              if (w.mode !== "fan") fan.style.visibility = "hidden";
-            },
-          });
-        },
-
         close() {
-          const was = w.mode;
-          w.mode = "closed";
-          if (was === "card") w.hideCard();
-          if (was === "fan") w.hideFan();
+          if (!w.open) return;
+          w.open = false;
           el.removeAttribute("data-open");
+          if (fan) hideFan();
+          else hideCard();
         },
       };
       words.add(w);
 
-      let lastType = "mouse";
+      // touch: a tap opens it, another tap closes it, and opening one closes the others.
+      // (tapping a link card follows its link instead)
       el.addEventListener("pointerdown", (e) => {
-        lastType = e.pointerType;
         if (e.pointerType !== "touch") return;
-        if ((e.target as Element).closest("[data-pv]")) return; // tapping a link card follows its link
-        // touch: a tap opens it (the screenshots, for a word that has them), another tap closes it,
-        // and opening one closes the others
-        if (w.mode !== "closed") w.close();
+        if ((e.target as Element).closest("[data-pv]")) return;
+        if (w.open) w.close();
         else {
           words.forEach((o) => o !== w && o.close());
-          if (fan) w.showFan();
-          else w.showCard();
+          w.show();
         }
         e.preventDefault(); // no synthetic click on top of this tap
       });
 
-      // mouse and pen: hover opens the card; the card lives inside the word, so moving onto it
+      // mouse and pen: hover shows it. A card lives inside the word, so moving onto the card
       // keeps it open
       el.addEventListener("pointerenter", (e) => {
-        if (e.pointerType !== "touch") w.showCard();
+        if (e.pointerType !== "touch") w.show();
       });
       el.addEventListener("pointerleave", (e) => {
         if (e.pointerType !== "touch") w.close();
       });
 
-      // a click on a word that has screenshots swaps the card for them, and back
-      const toggleFan = () => {
-        if (!fan) return;
-        if (w.mode === "fan") {
-          w.hideFan();
-          w.mode = "closed";
-          w.showCard();
-        } else {
-          w.showFan();
-        }
-      };
-      el.addEventListener("click", (e) => {
-        if (lastType === "touch") return;
-        // a card that links to a profile is left alone; one that does not (Strava) opens the screenshots
-        if ((e.target as Element).closest("[data-pv]")) {
-          if (card.hasAttribute("data-private")) toggleFan();
-          return;
-        }
-        toggleFan();
-      });
-
-      // keyboard: focus opens the card; Enter or Space opens the screenshots
+      // keyboard: focus shows it
       el.addEventListener("focusin", () => {
-        if (el.matches(":focus-visible")) w.showCard();
+        if (el.matches(":focus-visible")) w.show();
       });
       el.addEventListener("focusout", (e) => {
         if (!el.contains(e.relatedTarget as Node | null)) w.close();
-      });
-      el.addEventListener("keydown", (e) => {
-        if (!fan || e.target !== el) return;
-        if (e.key !== "Enter" && e.key !== " ") return;
-        e.preventDefault();
-        toggleFan();
       });
     });
 
