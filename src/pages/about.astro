@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import PageNav from "../components/PageNav.astro";
 import AboutWord from "../components/AboutWord.astro";
 import ListeningRoom from "../components/ListeningRoom.astro";
+import PaperCutouts from "../components/PaperCutouts.astro";
 
 // one line of items per group, so no heading ever has to break
 const skills = [
@@ -54,12 +55,12 @@ const skills = [
   title="About | Divine Obeten"
   description="Divine Obeten is a frontend engineer with four years of experience building web applications across fintech, SaaS and Web3."
 >
-  <main class="mx-auto w-full overflow-x-clip px-5 pb-36 pt-12 font-sans font-normal xl:w-6xl xl:px-0">
+  <main class="relative mx-auto w-full overflow-x-clip px-5 pb-28 pt-12 font-sans font-normal xl:w-6xl xl:px-0">
     <PageNav tone="about" label="About" crumbs={[{ label: "About" }]} />
 
     <!-- The introduction. One font, one size, one weight and one colour all the way through.
          Only the words that do something are underlined. -->
-    <section class="mx-auto max-w-[44rem] pt-10 text-center text-xl font-normal leading-[1.55] text-fg md:pt-24 md:text-2xl md:leading-[1.55]">
+    <section class="mx-auto max-w-[44rem] relative z-10 pt-4 text-center text-xl font-normal leading-[1.55] text-fg md:pt-10 md:text-2xl md:leading-[1.55]">
       <p>
         I'm Divine, a frontend engineer with four years of experience building
         web applications across fintech, SaaS and Web3, from financial
@@ -70,7 +71,7 @@ const skills = [
         end.
       </p>
 
-      <p class="mt-14 md:mt-16">
+      <p class="mt-8 md:mt-10">
         Away from the keyboard it's <AboutWord kind="music">music</AboutWord>,
         the <AboutWord kind="gym">gym</AboutWord> and{" "}
         <AboutWord kind="running">running</AboutWord>, with{" "}
@@ -83,9 +84,12 @@ const skills = [
       </p>
     </section>
 
+    <!-- Paper cutouts: scattered in the margins on a wide screen, a tilted row on a small one. -->
+    <PaperCutouts />
+
     <!-- Skills: a row per group, the label on the left and everything on one line beside it. -->
-    <section class="mx-auto mt-36 max-w-3xl md:mt-56">
-      <p class="mb-14 text-center text-xs font-normal uppercase tracking-[0.2em] text-muted">
+    <section class="relative z-10 mx-auto mt-14 max-w-3xl md:mt-20">
+      <p class="mb-8 text-center text-xs font-normal uppercase tracking-[0.2em] text-muted">
         Skills
       </p>
       <dl class="border-t border-border">
