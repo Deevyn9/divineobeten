@@ -63,22 +63,20 @@ const {
         ))}
       </div>
       <div class="flex items-center gap-4">
-        {liveLocked ? (
+        {liveLocked || !live ? (
           <LockedLink
             align="right"
             class="font-display text-xs uppercase tracking-[0.2em]"
           />
         ) : (
-          live && (
-            <a
-              href={live}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
-            >
-              Live ↗
-            </a>
-          )
+          <a
+            href={live}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-display text-xs uppercase tracking-[0.2em] text-fg hover:underline underline-offset-4"
+          >
+            Live ↗
+          </a>
         )}
       </div>
     </div>
@@ -125,7 +123,7 @@ const {
             ))}
           </div>
         </div>
-        {liveLocked ? (
+        {liveLocked || !live ? (
           <div>
             <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
               Live
@@ -133,21 +131,19 @@ const {
             <LockedLink label="View site ↗" class="text-sm" />
           </div>
         ) : (
-          live && (
-            <div>
-              <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
-                Live
-              </p>
-              <a
-                href={live}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-sm hover:underline underline-offset-4"
-              >
-                View site ↗
-              </a>
-            </div>
-          )
+          <div>
+            <p class="font-display text-xs uppercase tracking-[0.2em] text-muted mb-3">
+              Live
+            </p>
+            <a
+              href={live}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm hover:underline underline-offset-4"
+            >
+              View site ↗
+            </a>
+          </div>
         )}
       </aside>
     </div>

@@ -91,19 +91,17 @@ const {
         Deep Dive ↗
       </a>
     )}
-    {liveLocked ? (
+    {liveLocked || !live ? (
       <LockedLink class="font-display text-sm tracking-wider" />
     ) : (
-      live && (
-        <a
-          href={live}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="font-display text-sm tracking-wider text-fg hover:underline underline-offset-4 transition-all duration-200"
-        >
-          Live ↗
-        </a>
-      )
+      <a
+        href={live}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-display text-sm tracking-wider text-fg hover:underline underline-offset-4 transition-all duration-200"
+      >
+        Live ↗
+      </a>
     )}
   </div>
 </article>
