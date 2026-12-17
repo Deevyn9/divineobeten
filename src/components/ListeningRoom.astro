@@ -63,7 +63,7 @@ import { songs } from "../data/about";
     position: fixed;
     inset: auto;
     margin: 0;
-    width: min(34rem, calc(100vw - 2rem));
+    width: min(26rem, calc(100vw - 2rem));
     max-width: none;
     max-height: none;
     padding: 0;
@@ -72,9 +72,9 @@ import { songs } from "../data/about";
     color: var(--fg);
     overflow: visible;
   }
+  /* the page behind is only dimmed a little: no blur */
   .room::backdrop {
-    background: rgb(0 0 0 / 0.4);
-    backdrop-filter: blur(4px);
+    background: rgb(0 0 0 / 0.22);
     opacity: 0;
     transition: opacity 0.3s ease;
   }
@@ -208,7 +208,7 @@ import { songs } from "../data/about";
   const place = (d: HTMLDialogElement, panel: HTMLElement) => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const width = Math.min(544, vw - MARGIN * 2);
+    const width = Math.min(416, vw - MARGIN * 2);
     const left = Math.min(
       Math.max(point.x - width / 2, MARGIN),
       vw - width - MARGIN,

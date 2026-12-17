@@ -57,39 +57,26 @@ const skills = [
   <main class="mx-auto w-full overflow-x-clip px-5 pb-36 pt-12 font-sans font-normal xl:w-6xl xl:px-0">
     <PageNav tone="about" label="About" crumbs={[{ label: "About" }]} />
 
-    <!-- The introduction. One font, one size and one weight all the way through; only the colour
-         changes between the two paragraphs. -->
-    <section class="mx-auto max-w-[44rem] pt-10 text-center md:pt-24">
-      <p class="text-xl font-normal leading-[1.55] text-fg md:text-2xl md:leading-[1.55]">
+    <!-- The introduction. One font, one size, one weight and one colour all the way through.
+         Only the words that do something are underlined. -->
+    <section class="mx-auto max-w-[44rem] pt-10 text-center text-xl font-normal leading-[1.55] text-fg md:pt-24 md:text-2xl md:leading-[1.55]">
+      <p>
         I'm Divine, a frontend engineer with four years of experience building
         web applications across fintech, SaaS and Web3, from financial
         dashboards and multi-role products to onboarding and compliance
-        workflows. I'm most at home where engineering meets{" "}
-        <AboutWord color="#F5B000" v={1}>
-          design:
-        </AboutWord>{" "}
-        the{" "}
-        <AboutWord color="#00B8D9" v={0}>
-          interactions
-        </AboutWord>
-        , motion and small details that decide how a product feels. I write code
-        that's easy to maintain, and I see problems through to the end.
+        workflows. I'm most at home where engineering meets design, in the
+        interactions, motion and small details that decide how a product feels.
+        I write code that's easy to maintain, and I see problems through to the
+        end.
       </p>
 
-      <p class="mt-14 text-xl font-normal leading-[1.55] text-muted md:mt-16 md:text-2xl md:leading-[1.55]">
+      <p class="mt-14 md:mt-16">
         Away from the keyboard it's <AboutWord kind="music">music</AboutWord>,
         the <AboutWord kind="gym">gym</AboutWord> and{" "}
-        <AboutWord kind="running">running</AboutWord>,{" "}
-        <AboutWord kind="anime">anime</AboutWord> and{" "}
-        <AboutWord color="#3B82F6" v={2}>
-          gaming,
-        </AboutWord>
-        and a steady pull towards{" "}
-        <AboutWord color="#E5484D" v={3}>
-          art
-        </AboutWord>
-        . I keep a list of{" "}
-        <AboutWord modal color="#14B8A6" v={1}>
+        <AboutWord kind="running">running</AboutWord>, with{" "}
+        <AboutWord kind="anime">anime</AboutWord> and gaming never far behind,
+        and a steady pull towards art and design. I keep a list of{" "}
+        <AboutWord modal color="#14B8A6">
           songs everyone should hear at least once
         </AboutWord>
         .

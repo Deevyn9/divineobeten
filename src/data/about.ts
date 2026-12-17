@@ -1,9 +1,9 @@
 // Everything personal on the About page lives here, so the page itself stays about layout.
 // Anything marked TODO is a stand-in: replace it with your own before shipping.
 
-// ---------- profile previews (music, gym, running and anime) ----------
+// ---------- profile cards (music, gym, running and anime) ----------
 // Pictures go in public/about/. A picture that isn't there is simply left out of the card.
-// Each card is one link: clicking it opens your profile, so every `url` below should be yours.
+// A card with a `url` is one link to that profile. A card without one is not a link at all.
 export type Profile = {
   platform: string;
   /** the card's accent colour, and the text colour that sits on it */
@@ -12,18 +12,20 @@ export type Profile = {
   /** a dark card, whatever the site's theme */
   dark?: boolean;
   name: string;
-  handle: string;
+  /** leave it out to show no handle */
+  handle?: string;
   /** a short line under the name */
   line?: string;
   /** optional numbers shown as small chips, e.g. [{ value: "120", label: "followers" }] */
   stats?: { value: string; label: string }[];
   /** the label on the button at the bottom of the card */
   cta?: string;
-  url: string;
+  /** your profile link. leave it out if people can't open your profile (as with Strava) */
+  url?: string;
   avatar?: string;
   /** a wide photo across the top of the card (the gym) */
   photo?: string;
-  /** photos that fan out above the word when it is clicked (your longest runs) */
+  /** pictures that fan out above the word when it is clicked (Strava screenshots of your longest runs) */
   photos?: string[];
   /** a cutout that stands beside the card and spills past its edge (the anime) */
   cutout?: string;
@@ -58,12 +60,12 @@ export const profiles: Record<"music" | "gym" | "running" | "anime", Profile> = 
     platform: "Strava",
     accent: "#FC4C02",
     name: "Divine", // TODO
-    handle: "@your-handle", // TODO
-    line: "Click the word for my longest runs",
-    cta: "Open on Strava",
-    url: "https://www.strava.com/", // TODO: your profile link
-    // your three longest runs: left, middle, right
-    photos: ["/about/run-1.jpg", "/about/run-2.jpg", "/about/run-3.jpg"], // TODO: add these photos
+    // No handle and no url: your Strava profile isn't public, so this card is not a link.
+    // Clicking the word (or the card) fans out screenshots of your longest runs instead.
+    line: "Screenshots of my longest runs",
+    cta: "See my longest runs",
+    // three Strava screenshots, straight from your phone: left, middle, right
+    photos: ["/about/run-1.jpg", "/about/run-2.jpg", "/about/run-3.jpg"], // TODO: add these screenshots
   },
   anime: {
     platform: "MyAnimeList",

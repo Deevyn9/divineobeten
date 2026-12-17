@@ -1,15 +1,15 @@
 ---
-// A word (or phrase) in the About copy with a hand-drawn squiggle under it, each in its own colour.
+// A word (or phrase) in the About copy that does something, marked with an even, wavy underline in
+// its own colour. Words that do nothing get no underline: leave them as plain text.
 //
-//   <AboutWord color="#F5B000" v={1}>design</AboutWord>          underline only
-//   <AboutWord kind="music">music</AboutWord>                     + a profile card on hover
-//   <AboutWord kind="running">running</AboutWord>                 + a card on hover, photos on click
+//   <AboutWord kind="music">music</AboutWord>                     a profile card on hover
+//   <AboutWord kind="running">running</AboutWord>                 a card on hover, screenshots on click
 //   <AboutWord modal color="#14B8A6">songs everyone should…</AboutWord>   opens the listening room
 //
 // The card floats just above the word (below it if there is no room), is kept on screen, fades in
-// with a little movement and fades out when the pointer leaves. It is one link to your profile.
-// On touch, a tap opens it and a tap anywhere else closes it. Pictures are only fetched the first
-// time something opens.
+// with a little movement and fades out when the pointer leaves. A card with a profile link is one
+// link; a card without one (Strava) is not. On touch, a tap opens it and a tap anywhere else closes
+// it. Pictures are only fetched the first time something opens.
 
 import { profiles } from "../data/about";
 
@@ -18,43 +18,40 @@ type Kind = "music" | "gym" | "running" | "anime";
 interface Props {
   kind?: Kind;
   modal?: boolean;
-  /** which of four hand-drawn squiggles to use */
-  v?: 0 | 1 | 2 | 3;
-  /** the squiggle's colour */
+  /** the underline's colour */
   color?: string;
 }
 
 const { kind, modal = false } = Astro.props;
 const profile = kind ? profiles[kind] : undefined;
 
-// each kind has its own colour and its own squiggle, unless the page says otherwise
-const defaults: Record<Kind, { color: string; v: 0 | 1 | 2 | 3 }> = {
-  music: { color: "#8B5CF6", v: 0 },
-  gym: { color: "#FF8A1F", v: 2 },
-  running: { color: "#16C47F", v: 3 },
-  anime: { color: "#FF4D8D", v: 1 },
+// each kind has its own colour, unless the page says otherwise
+const colors: Record<Kind, string> = {
+  music: "#8B5CF6",
+  gym: "#FF8A1F",
+  running: "#16C47F",
+  anime: "#FF4D8D",
 };
-const hue = Astro.props.color ?? (kind ? defaults[kind].color : "#8B5CF6");
-const shape = Astro.props.v ?? (kind ? defaults[kind].v : 0);
+const hue = Astro.props.color ?? (kind ? colors[kind] : "#8B5CF6");
 
-// four hand-drawn squiggles on a 64 x 8 tile. each starts and ends at the same height, so the tile
-// repeats without a seam
-const paths = [
-  "M0 4 C5 0.8 9 7 15 3.6 S25 1.2 31 4.6 S42 7.2 48 3.4 S60 1.6 64 4", // a lazy, uneven wave
-  "M0 4 C6 6.8 10 1 17 4.4 S27 7 33 3.2 S45 0.8 50 4.8 S60 6.6 64 4", // a looser wave
-  "M0 4 L4 1.2 L10 6.8 L16 1.2 L22 6.8 L28 1.2 L34 6.8 L40 1.2 L46 6.8 L52 1.2 L58 6.8 L64 4", // a soft zigzag
-  "M0 4 C10 -1 14 8 24 4 S40 -1 46 4 S58 8 64 4", // one long stretched wave
-];
-const line = (width: number, opacity: number) =>
+// one even wave for every word: a plain sine curve on a 12 x 8 tile, which repeats without a seam
+const wave = "M0 4 Q3 0 6 4 T12 4";
+const line = (width: number) =>
   `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'><path d='${paths[shape]}' fill='none' stroke='${hue}' stroke-opacity='${opacity}' stroke-width='${width}' stroke-linejoin='round'/></svg>`,
+    `<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='${wave}' fill='none' stroke='${hue}' stroke-width='${width}'/></svg>`,
   )}")`;
 // quiet at rest, firmer on hover
-const style = `--sq:${line(1.5, 0.9)};--sq-h:${line(2.1, 1)}`;
+const style = `--sq:${line(1.6)};--sq-h:${line(2.2)}`;
+
+// a card with a profile link is an <a>; one without (Strava) is not a link at all
+const Card = profile?.url ? "a" : "span";
+const cardAttrs = profile?.url
+  ? { href: profile.url, target: "_blank", rel: "noopener noreferrer" }
+  : { role: "button" };
 
 const photos = profile?.photos?.slice(0, 3) ?? [];
 const angles = [-30, 0, 30];
-const spread = [-62, 0, 62];
+const spread = [-52, 0, 52];
 ---
 
 {modal ? (
@@ -102,16 +99,15 @@ const spread = [-62, 0, 62];
       data-pv
       data-side="above"
       role="group"
-      aria-label={`${profile.platform} profile`}
+      aria-label={`${profile.platform}`}
     >
-      <a
+      <Card
         class="pv-card"
         data-pv-card
         data-dark={profile.dark ? "" : undefined}
+        data-private={profile.url ? undefined : ""}
         style={`--acc:${profile.accent};--on:${profile.onAccent ?? "#fff"}`}
-        href={profile.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        {...cardAttrs}
       >
         {profile.photo && (
           <span class="pv-hero">
@@ -144,7 +140,7 @@ const spread = [-62, 0, 62];
           </span>
           <span class="pv-id">
             <span class="pv-name">{profile.name}</span>
-            <span class="pv-handle">{profile.handle}</span>
+            {profile.handle && <span class="pv-handle">{profile.handle}</span>}
           </span>
         </span>
 
@@ -163,7 +159,7 @@ const spread = [-62, 0, 62];
         <span class="pv-cta">
           {profile.cta ?? "Open profile"}
           <span class="pv-arrow" aria-hidden="true">
-            ↗
+            {profile.url ? "↗" : "↑"}
           </span>
         </span>
 
@@ -175,19 +171,19 @@ const spread = [-62, 0, 62];
             alt=""
           />
         )}
-      </a>
+      </Card>
     </span>
   </span>
 ) : (
-  <span class="word" style={style}>
+  <span>
     <slot />
   </span>
 )}
 
 <style>
-  /* ---------- the squiggle ----------
-     A hand-drawn wave as a background, so it follows the text onto a second line if the phrase
-     wraps. The colour is set per word, so it reads the same on a light page and a dark one. */
+  /* ---------- the underline ----------
+     An even wave as a background, so it follows the text onto a second line if the phrase wraps.
+     The colour is set per word, so it reads the same on a light page and a dark one. */
   .word {
     position: relative;
     color: inherit;
@@ -247,6 +243,9 @@ const spread = [-62, 0, 62];
     border-radius: 1rem;
     box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45);
     opacity: 0;
+  }
+  .pv-card[data-private] {
+    cursor: pointer;
   }
   .pv-card[data-dark] {
     color: #fff;
@@ -418,7 +417,8 @@ const spread = [-62, 0, 62];
     color: #fff;
   }
 
-  /* the button: the whole card is the link, this just says so */
+  /* the button: for a link card the whole card is the link and this just says so;
+     for the Strava card it opens the screenshots */
   .pv-cta {
     display: flex;
     align-items: center;
@@ -449,9 +449,9 @@ const spread = [-62, 0, 62];
     filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.3));
   }
 
-  /* ---------- the photos that fan out on click ----------
-     Three photos hang from a point just above the word: one straight, one tipped 30 degrees
-     either way, each turning about its own bottom edge. */
+  /* ---------- the screenshots that fan out on click ----------
+     Three phone screenshots hang from a point just above the word: one straight, one tipped 30
+     degrees either way, each turning about its own bottom edge. */
   .fan {
     position: absolute;
     left: 50%;
@@ -464,13 +464,13 @@ const spread = [-62, 0, 62];
   }
   .fan-photo {
     position: absolute;
-    left: calc(var(--fx) - 3.5rem);
+    left: calc(var(--fx) - 2.875rem);
     bottom: 0.6rem;
-    width: 7rem;
-    aspect-ratio: 3 / 4;
+    width: 5.75rem;
+    aspect-ratio: 9 / 16;
     object-fit: cover;
-    border: 4px solid #fff;
-    border-radius: 0.6rem;
+    border: 3px solid #fff;
+    border-radius: 0.7rem;
     background: #e8e8e8;
     box-shadow: 0 12px 26px -10px rgb(0 0 0 / 0.5);
     transform-origin: 50% 100%;
@@ -487,7 +487,7 @@ const spread = [-62, 0, 62];
   const PAD = 12; // keep this far from the screen's edges
   const CUTOUT_OVERHANG = 64; // how far the cutout sticks out of the card's right edge
   const CUTOUT_HEIGHT = 144;
-  const FAN_HALF_WIDTH = 150; // roughly half the width of the fanned photos
+  const FAN_HALF_WIDTH = 130; // roughly half the width of the fanned screenshots
 
   type W = {
     el: HTMLElement;
@@ -697,8 +697,8 @@ const spread = [-62, 0, 62];
       el.addEventListener("pointerdown", (e) => {
         lastType = e.pointerType;
         if (e.pointerType !== "touch") return;
-        if ((e.target as Element).closest("[data-pv]")) return; // tapping the card follows its link
-        // touch: a tap opens it (the photos, for a word that has them), another tap closes it,
+        if ((e.target as Element).closest("[data-pv]")) return; // tapping a link card follows its link
+        // touch: a tap opens it (the screenshots, for a word that has them), another tap closes it,
         // and opening one closes the others
         if (w.mode !== "closed") w.close();
         else {
@@ -718,7 +718,7 @@ const spread = [-62, 0, 62];
         if (e.pointerType !== "touch") w.close();
       });
 
-      // a click on a word that has photos swaps the card for the photos, and back
+      // a click on a word that has screenshots swaps the card for them, and back
       const toggleFan = () => {
         if (!fan) return;
         if (w.mode === "fan") {
@@ -731,11 +731,15 @@ const spread = [-62, 0, 62];
       };
       el.addEventListener("click", (e) => {
         if (lastType === "touch") return;
-        if ((e.target as Element).closest("[data-pv]")) return;
+        // a card that links to a profile is left alone; one that does not (Strava) opens the screenshots
+        if ((e.target as Element).closest("[data-pv]")) {
+          if (card.hasAttribute("data-private")) toggleFan();
+          return;
+        }
         toggleFan();
       });
 
-      // keyboard: focus opens the card; Enter or Space opens the photos
+      // keyboard: focus opens the card; Enter or Space opens the screenshots
       el.addEventListener("focusin", () => {
         if (el.matches(":focus-visible")) w.showCard();
       });
