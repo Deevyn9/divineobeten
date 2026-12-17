@@ -223,48 +223,10 @@ const setWave = (level: number) => {
   }
 };
 
-// "errrr": a low sawtooth growl with a fast wobble on its pitch and volume, sliding down a little,
-// like a game saying "nope". Rough on purpose, but short and quiet enough not to be annoying.
-const buzz = (c: AudioContext) => {
-  const t = c.currentTime;
-  const dur = 0.38;
-
-  const osc = c.createOscillator();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(150, t);
-  osc.frequency.exponentialRampToValueAtTime(95, t + dur);
-
-  // pitch wobble gives the rasp
-  const vib = c.createOscillator();
-  vib.frequency.value = 34;
-  const vibDepth = c.createGain();
-  vibDepth.gain.value = 14;
-  vib.connect(vibDepth).connect(osc.frequency);
-
-  // volume chops at the same speed: the "r-r-r-r"
-  const chop = c.createOscillator();
-  chop.type = "square";
-  chop.frequency.value = 34;
-  const chopDepth = c.createGain();
-  chopDepth.gain.value = 0.25;
-
-  const lp = c.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 900;
-  lp.Q.value = 2;
-
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
-  g.gain.setValueAtTime(0.3, t + dur * 0.7);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  chop.connect(chopDepth).connect(g.gain);
-
-  osc.connect(lp).connect(g).connect(out());
-  for (const o of [osc, vib, chop]) {
-    o.start(t);
-    o.stop(t + dur + 0.03);
-  }
+// a soft "uh-uh": two short, low, rounded notes, the second a little lower. Quiet, like a system alert.
+const nope = (c: AudioContext) => {
+  tone(c, "sine", 300, 270, 0.09, 0.16);
+  tone(c, "sine", 225, 195, 0.13, 0.16, 0.1);
 };
 
 const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
@@ -281,9 +243,9 @@ const SOUNDS: Record<SoundName, (c: AudioContext) => void> = {
   },
   // a soft breeze for the curtain
   swoosh: (c) => breeze(c),
-  // "not allowed": two short, low, falling notes, a dull buzz rather than a harsh beep.
+  // "not allowed": a subtle two-note "uh-uh".
   // Used for anything marked data-locked (the Notes link, locked project links).
-  denied: (c) => buzz(c),
+  denied: (c) => nope(c),
 };
 
 const play = (name: SoundName) => {
