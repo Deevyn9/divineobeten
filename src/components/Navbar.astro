@@ -9,7 +9,7 @@ const isHome = Astro.url.pathname === "/";
 // locked: true shows a padlock, drops the href and strikes the label on hover.
 // set it to false once the page exists and the link switches back on.
 const links = [
-  { label: "Work", href: "/projects", type: "page", locked: false },
+  { label: "Work", href: "#work", type: "section", locked: false },
   { label: "Him", href: "/about", type: "page", locked: false },
   { label: "Notes", href: "/notes", type: "page", locked: true },
   { label: "Craft", href: "/explorations", type: "page", locked: false },
@@ -191,15 +191,13 @@ const links = [
     opacity: 0.7;
     transform: translateY(-50%);
   }
-
-  .nav-locked {
-    opacity: 0.5;
-  }
-
   /* mobile: the padlock sits in the flow right beside "Notes", so the gap to the next link
      is measured after the padlock. the locked item (label and padlock together) is quieter
      than the live links */
   @media (max-width: 767px) {
+    .nav-locked {
+      opacity: 0.5;
+    }
     .nav-lock {
       position: static;
       display: inline-grid;

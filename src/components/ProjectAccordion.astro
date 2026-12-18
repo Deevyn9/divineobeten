@@ -1,0 +1,460 @@
+---
+// The projects list on the landing page.
+//
+// Each project is one quiet row: year, name, category. Hovering a row (mouse) makes a small frame
+// with the project's picture trail the cursor. Clicking a row opens it downwards like an
+// accordion: a square preview of the project's screens, then its description, its stack and its
+// live link. One row is open at a time. A locked (or missing) live link shows the padlock, says
+// no with the error sound and explains itself, exactly like the Notes link in the nav.
+//
+// There are no project pages: everything about a project lives in its row.
+import LockedLink from "./LockedLink.astro";
+import type { ProjectRow } from "../types/project";
+
+interface Props {
+  items: ProjectRow[];
+}
+
+const { items } = Astro.props;
+
+const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
+const short = (year: string) => `’${String(year).slice(-2)}`;
+---
+
+<div data-pa-root>
+  <ul class="pa">
+    {items.map((p) => (
+      <li class="pa-item border-b border-border" id={p.slug} data-pa-item>
+        <button
+          type="button"
+          class="pa-trigger grid w-full items-baseline gap-x-4 py-4 text-left md:py-5"
+          aria-expanded="false"
+          aria-controls={`pa-${p.slug}`}
+          data-pa-trigger
+          data-preview-src={p.preview}
+        >
+          <span class="pa-year font-display text-xs text-muted">
+            {short(p.year)}
+          </span>
+          <span class="flex min-w-0 flex-col gap-0.5 md:block">
+            <span class="text-base font-medium text-fg md:text-xl">
+              {p.title}
+            </span>
+            <span class="font-display text-xs text-muted md:hidden">
+              {p.category}
+            </span>
+          </span>
+          <span class="hidden font-display text-xs text-muted md:block">
+            {p.category}
+          </span>
+          <svg
+            class="pa-plus size-4 shrink-0 self-center text-muted"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+
+        <div
+          class="pa-panel"
+          id={`pa-${p.slug}`}
+          data-pa-panel
+          role="region"
+          aria-label={p.title}
+          inert
+        >
+          <div class="pa-inner">
+            <div class="grid gap-6 pb-12 pt-1 md:grid-cols-[minmax(0,18rem)_1fr] md:gap-12 md:pb-14">
+              <!-- the square: the project's screens, one at a time while it is open -->
+              <div class="pa-square relative aspect-square w-full max-w-[18rem] overflow-hidden rounded-lg bg-bg2">
+                {p.shots.map((src, i) =>
+                  isVideo(src) ? (
+                    <video
+                      class="pa-shot"
+                      data-pa-shot
+                      data-src={src}
+                      muted
+                      loop
+                      playsinline
+                      preload="none"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <img
+                      class="pa-shot"
+                      data-pa-shot
+                      data-src={src}
+                      alt={i === 0 ? `${p.title} preview` : ""}
+                      aria-hidden={i === 0 ? undefined : "true"}
+                      decoding="async"
+                    />
+                  ),
+                )}
+              </div>
+
+              <div class="flex max-w-xl flex-col gap-5">
+                <p class="text-sm leading-relaxed text-muted md:text-base">
+                  {p.description}
+                </p>
+
+                <div>
+                  <p class="mb-1 font-display text-[0.6875rem] uppercase tracking-[0.2em] text-muted">
+                    Built with
+                  </p>
+                  <p class="text-sm text-fg">{p.tags.join(" · ")}</p>
+                </div>
+
+                <div>
+                  {p.liveLocked || !p.live ? (
+                    <LockedLink class="border border-border px-4 py-2 font-display text-xs uppercase tracking-[0.2em]" />
+                  ) : (
+                    <a
+                      href={p.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 border border-fg px-4 py-2 font-display text-xs uppercase tracking-[0.2em] text-fg transition-colors hover:bg-fg hover:text-bg"
+                    >
+                      Live ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <!-- the frame that trails the cursor on desktop -->
+  <div
+    data-pa-frame
+    aria-hidden="true"
+    class="pointer-events-none invisible fixed left-0 top-0 z-50 aspect-[16/10] w-64 overflow-hidden rounded-lg border border-border bg-bg2 opacity-0 will-change-transform"
+  >
+    <img data-pa-img alt="" class="h-full w-full object-cover" />
+    <video
+      data-pa-video
+      muted
+      loop
+      playsinline
+      style="display:none"
+      class="h-full w-full object-contain"
+    ></video>
+  </div>
+</div>
+
+<style>
+  .pa-trigger {
+    grid-template-columns: 2.75rem 1fr 1.25rem;
+    cursor: pointer;
+    transition: opacity 0.25s ease;
+  }
+  @media (min-width: 768px) {
+    .pa-trigger {
+      grid-template-columns: 4rem 1fr auto 1.5rem;
+    }
+  }
+  .pa-trigger:focus-visible {
+    outline: 1px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  .pa-plus {
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pa-item[data-open] .pa-plus {
+    transform: rotate(45deg);
+    color: var(--fg);
+  }
+
+  /* the open row steps back from the others on hover only when it is not the open one */
+  @media (hover: hover) and (pointer: fine) {
+    .pa:hover .pa-item:not(:hover):not([data-open]) .pa-trigger {
+      opacity: 0.4;
+    }
+  }
+
+  /* the accordion: the panel grows from 0 to its natural height */
+  .pa-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pa-item[data-open] .pa-panel {
+    grid-template-rows: 1fr;
+  }
+  .pa-inner {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .pa-item[data-open] .pa-inner {
+    opacity: 1;
+    transition-delay: 0.1s;
+    /* the locked-link note drops below its link, so let it show once the panel is open */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pa-panel,
+    .pa-inner,
+    .pa-plus {
+      transition: none;
+    }
+  }
+
+  /* the screens inside the square: framed, never cropped, one at a time */
+  .pa-shot {
+    position: absolute;
+    inset: 6%;
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+    border-radius: 6px;
+    visibility: hidden;
+  }
+  .pa-shot[data-on] {
+    visibility: visible;
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
+
+  const SHOT_HOLD = 1600; // ms each screen stays before cutting to the next
+
+  type Shot = HTMLImageElement | HTMLVideoElement;
+
+  const initRoot = (root: HTMLElement) => {
+    if (root.dataset.bound) return;
+    root.dataset.bound = "true";
+
+    const items = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-pa-item]"),
+    );
+    // set properly further down, once the trailing frame exists
+    let hideFrame = () => {};
+    const timers = new Map<HTMLElement, number>();
+    const index = new Map<HTMLElement, number>();
+
+    // ---------- the screens in the open square ----------
+    const shotsOf = (item: HTMLElement) =>
+      Array.from(item.querySelectorAll<Shot>("[data-pa-shot]")).filter(
+        (el) => el.style.display !== "none",
+      );
+
+    const showShot = (item: HTMLElement, i: number) => {
+      const shots = shotsOf(item);
+      if (!shots.length) return;
+      const n = ((i % shots.length) + shots.length) % shots.length;
+      shots.forEach((el, k) => {
+        if (k === n) {
+          el.setAttribute("data-on", "");
+          if (el instanceof HTMLVideoElement && !reduced()) {
+            el.muted = true;
+            void el.play().catch(() => {});
+          }
+        } else {
+          el.removeAttribute("data-on");
+          if (el instanceof HTMLVideoElement) el.pause();
+        }
+      });
+      index.set(item, n);
+    };
+
+    const startShots = (item: HTMLElement) => {
+      item.querySelectorAll<Shot>("[data-pa-shot]").forEach((el) => {
+        if (el.getAttribute("src") || !el.dataset.src) return;
+        // a missing picture is left out instead of showing a broken icon
+        el.addEventListener("error", () => {
+          el.style.display = "none";
+          el.removeAttribute("data-on");
+          showShot(item, index.get(item) ?? 0);
+        });
+        el.setAttribute("src", el.dataset.src);
+      });
+
+      showShot(item, 0);
+      window.clearInterval(timers.get(item));
+      if (reduced() || shotsOf(item).length < 2) return;
+      timers.set(
+        item,
+        window.setInterval(
+          () => showShot(item, (index.get(item) ?? 0) + 1),
+          SHOT_HOLD,
+        ),
+      );
+    };
+
+    const stopShots = (item: HTMLElement) => {
+      window.clearInterval(timers.get(item));
+      timers.delete(item);
+      item
+        .querySelectorAll<HTMLVideoElement>("video[data-pa-shot]")
+        .forEach((v) => v.pause());
+    };
+
+    // ---------- open and close ----------
+    const setOpen = (item: HTMLElement, open: boolean) => {
+      const trigger = item.querySelector<HTMLElement>("[data-pa-trigger]");
+      const panel = item.querySelector<HTMLElement>("[data-pa-panel]");
+      if (!trigger || !panel) return;
+      item.toggleAttribute("data-open", open);
+      trigger.setAttribute("aria-expanded", String(open));
+      panel.inert = !open;
+      if (open) startShots(item);
+      else stopShots(item);
+    };
+
+    const toggle = (item: HTMLElement) => {
+      const willOpen = !item.hasAttribute("data-open");
+      items.forEach((o) => o !== item && setOpen(o, false));
+      setOpen(item, willOpen);
+      hideFrame();
+
+      // keep the row you opened comfortably in view
+      if (willOpen) {
+        window.setTimeout(() => {
+          const r = item.getBoundingClientRect();
+          if (r.top < 72 || r.bottom > window.innerHeight) {
+            window.scrollTo({
+              top: window.scrollY + r.top - 96,
+              behavior: reduced() ? "auto" : "smooth",
+            });
+          }
+        }, 420);
+      }
+    };
+
+    items.forEach((item) => {
+      item
+        .querySelector("[data-pa-trigger]")
+        ?.addEventListener("click", () => toggle(item));
+    });
+
+    // arriving with #project-name in the address opens that project
+    const openFromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const item = items.find((i) => i.id === id);
+      if (item && !item.hasAttribute("data-open")) toggle(item);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+
+    // ---------- desktop: the frame that trails the cursor ----------
+    const frame = root.querySelector<HTMLElement>("[data-pa-frame]");
+    const img = root.querySelector<HTMLImageElement>("[data-pa-img]");
+    const video = root.querySelector<HTMLVideoElement>("[data-pa-video]");
+    if (!frame || !img) return;
+
+    const d = reduced() ? 0 : 0.55;
+    const xTo = gsap.quickTo(frame, "x", { duration: d, ease: "power3" });
+    const yTo = gsap.quickTo(frame, "y", { duration: d, ease: "power3" });
+    const rotTo = gsap.quickTo(frame, "rotation", {
+      duration: reduced() ? 0 : 0.6,
+      ease: "power3",
+    });
+    gsap.set(frame, { autoAlpha: 0, scale: 0.85 });
+
+    const place = (e: PointerEvent) => [
+      e.clientX + 28,
+      e.clientY - frame.offsetHeight / 2,
+    ];
+
+    const showMedia = (src: string) => {
+      frame.style.display = "";
+      if (isVideo(src) && video) {
+        img.style.display = "none";
+        video.style.display = "";
+        video.src = src;
+        void video.play().catch(() => {});
+      } else {
+        if (video) {
+          video.pause();
+          video.style.display = "none";
+        }
+        img.style.display = "";
+        img.src = src;
+      }
+    };
+
+    hideFrame = () => {
+      gsap.to(frame, {
+        autoAlpha: 0,
+        scale: 0.85,
+        duration: reduced() ? 0 : 0.2,
+        ease: "power2.in",
+        overwrite: "auto",
+        onComplete: () => video?.pause(),
+      });
+    };
+
+    let lastX = 0;
+    let settle: number | undefined;
+    let current = "";
+
+    root.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const [x, y] = place(e);
+      xTo(x);
+      yTo(y);
+      rotTo(gsap.utils.clamp(-8, 8, (e.clientX - lastX) * 0.4));
+      lastX = e.clientX;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => rotTo(0), 90);
+    });
+
+    // the frame shows for a closed row and goes away over an open one (and over its panel)
+    root.addEventListener("pointerover", (e) => {
+      if (e.pointerType === "touch") return;
+      const target = e.target as Element;
+      const item = target.closest<HTMLElement>("[data-pa-item]");
+      const trigger = target.closest<HTMLElement>("[data-pa-trigger]");
+      if (!item || !trigger || item.hasAttribute("data-open")) {
+        hideFrame();
+        return;
+      }
+      const src = trigger.dataset.previewSrc;
+      if (!src) return;
+      if (current !== src) {
+        current = src;
+        showMedia(src);
+      }
+      if (Number(gsap.getProperty(frame, "autoAlpha")) === 0) {
+        const [x, y] = place(e as PointerEvent);
+        gsap.set(frame, { x, y });
+      }
+      gsap.to(frame, {
+        autoAlpha: 1,
+        scale: 1,
+        duration: reduced() ? 0 : 0.3,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    });
+    root.addEventListener("pointerleave", hideFrame);
+
+    const broken = () => {
+      frame.style.display = "none";
+      current = "";
+    };
+    img.addEventListener("error", broken);
+    video?.addEventListener("error", broken);
+  };
+
+  const init = () => {
+    document.querySelectorAll<HTMLElement>("[data-pa-root]").forEach(initRoot);
+  };
+
+  document.addEventListener("astro:page-load", init);
+  init();
+</script>

@@ -2,22 +2,33 @@
 import { getCollection } from "astro:content";
 import FeaturedExplorations from "../components/FeaturedExplorations.astro";
 import LinkList from "../components/LinkList.astro";
+import ProjectAccordion from "../components/ProjectAccordion.astro";
+import type { ProjectRow } from "../types/project";
 import Layout from "../layouts/Layout.astro";
 import TimeDiff from "../components/TimeDiff.astro";
 import type { Entry } from "../types/entry";
 
-// projects come from your existing "projects" collection
-const projects: Entry[] = (await getCollection("projects"))
-  .filter((p) => p.data.featured)
+// every project in the "projects" collection, in order. Each one opens in place on this page,
+// so there are no separate project pages.
+const projects: ProjectRow[] = (await getCollection("projects"))
   .sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99))
-  .map((p) => ({
-    title: p.data.title,
-    sub: p.data.category,
-    year: String(p.data.year),
-    href: `/projects/${p.slug}`,
-    // uses a "preview" field (a gif) if you add one to the schema, otherwise the project image
-    preview: (p.data as { preview?: string }).preview ?? p.data.image,
-  }));
+  .map((p) => {
+    const screens = (p.data.images ?? []).filter(Boolean);
+    return {
+      slug: p.slug,
+      title: p.data.title,
+      category: p.data.category,
+      year: String(p.data.year),
+      description: p.data.description,
+      tags: p.data.tags,
+      // the picture that trails the cursor: a "preview" field (a gif) if there is one, else the cover
+      preview: (p.data as { preview?: string }).preview ?? p.data.image,
+      // the cover is made for cards and is mostly empty space, so the open square uses the screens
+      shots: screens.length ? screens : [p.data.image],
+      live: p.data.live,
+      liveLocked: (p.data as { liveLocked?: boolean }).liveLocked ?? false,
+    };
+  });
 
 // experience stays here for now; it becomes a collection when the role pages exist
 const experience: Entry[] = [
@@ -102,7 +113,7 @@ const socials = [
           <a
             data-hero
             href="#work"
-            aria-label="Scroll to selected work"
+            aria-label="Scroll to projects"
             class="relative hidden flex-col items-center gap-2 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors hover:text-fg md:flex"
           >
             Scroll
@@ -184,26 +195,15 @@ const socials = [
 
       <!-- projects -->
       <section id="work" class="pt-20 lg:pt-32">
-        <div class="mb-7 flex items-end justify-between gap-4">
-          <div>
-            <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
-              Selected work
-            </p>
-            <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
-              Projects
-            </h2>
-          </div>
-          <a
-            href="/projects"
-            class="group flex items-center gap-1 font-display text-xs uppercase tracking-[0.2em] text-muted transition-colors duration-200 hover:text-fg"
-          >
-            <span class="transition-transform duration-200 group-hover:translate-x-0.5">
-              View all
-            </span>
-            ↗
-          </a>
+        <div class="mb-7">
+          <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
+            Things I've built
+          </p>
+          <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
+            Projects
+          </h2>
         </div>
-        <LinkList items={projects} preview />
+        <ProjectAccordion items={projects} />
       </section>
 
       <!-- experience -->
