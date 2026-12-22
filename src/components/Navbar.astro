@@ -180,7 +180,11 @@ const links = [
     transform: translate(0, -50%);
   }
 
-  /* locked link: padlock always visible, label gets struck through on hover, no weight change */
+  /* locked link: the label and its padlock are quieter than the live links, at every screen size,
+     and the padlock is always visible. the label gets struck through on hover, no weight change */
+  .nav-locked {
+    opacity: 0.5;
+  }
   .nav-lock {
     position: absolute;
     left: 100%;
@@ -188,22 +192,16 @@ const links = [
     margin-left: 0.3rem;
     display: grid;
     place-items: center;
-    opacity: 0.7;
     transform: translateY(-50%);
   }
   /* mobile: the padlock sits in the flow right beside "Notes", so the gap to the next link
-     is measured after the padlock. the locked item (label and padlock together) is quieter
-     than the live links */
+     is measured after the padlock */
   @media (max-width: 767px) {
-    .nav-locked {
-      opacity: 0.5;
-    }
     .nav-lock {
       position: static;
       display: inline-grid;
       margin-left: 0.25rem;
       vertical-align: middle;
-      opacity: 1; /* the item already carries the fade */
       transform: none;
     }
   }
