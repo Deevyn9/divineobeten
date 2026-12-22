@@ -12,6 +12,7 @@ import { cutouts } from "../data/about";
   {cutouts.map((c, i) => (
     <figure
       class="cut"
+      data-r={c.r}
       style={`--x:${c.x}%;--y:${c.y}%;--r:${c.r}deg;--w:${c.w}px;--d:${(i % 4) * 0.35}s`}
     >
       <span class="cut-tile">{c.label}</span>
@@ -38,12 +39,14 @@ import { cutouts } from "../data/about";
     width: var(--size);
     margin: 0;
     transform: rotate(var(--r));
-    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   /* the paper edge: a stiff white outline all the way round whatever the shape is, then a soft
      shadow under it */
   .cut img {
+    -webkit-user-drag: none;
     display: block;
     width: 100%;
     height: auto;
@@ -103,10 +106,16 @@ import { cutouts } from "../data/about";
       top: var(--y);
       width: calc(var(--w) * 0.8px);
       pointer-events: auto;
-      animation: cut-in 0.7s var(--d) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      cursor: grab;
+      touch-action: none;
+      animation: cut-in 0.6s var(--d) ease both;
     }
-    .cut:hover {
-      transform: rotate(calc(var(--r) * 1.6)) translateY(-6px) scale(1.04);
+    .cut.is-held {
+      cursor: grabbing;
+    }
+    /* while one is away from its spot it rides above the text */
+    .cuts[data-away] {
+      z-index: 20;
     }
   }
   @media (min-width: 1280px) {
@@ -115,30 +124,34 @@ import { cutouts } from "../data/about";
     }
   }
 
-  /* each one is pressed onto the page, dropping in from a little above, turning as it lands */
+  /* each one fades in (only opacity: the movement belongs to the script) */
   @keyframes cut-in {
     from {
       opacity: 0;
-      transform: rotate(calc(var(--r) - 10deg)) translateY(-14px) scale(1.06);
     }
     to {
       opacity: 1;
-      transform: rotate(var(--r));
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .cut {
       animation: none;
-      transition: none;
-    }
-    .cut:hover {
-      transform: rotate(var(--r));
     }
   }
 </style>
 
 <script>
-  // mark a picture as present once it has loaded; a missing one never gets the mark, so its tile stays
+  import { gsap } from "gsap";
+
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wide = () => window.matchMedia("(min-width: 1024px)").matches;
+
+  const HOLD = 3; // seconds a dropped cutout stays where you left it before going home
+  const GRAB_SCALE = 1.1;
+  const WIGGLE = 6; // degrees either side of its own tilt while hovered
+
+  // a missing picture never gets the mark, so its tile stays
   const mark = () => {
     document
       .querySelectorAll<HTMLImageElement>("img[data-cut]")
@@ -150,6 +163,151 @@ import { cutouts } from "../data/about";
         else img.addEventListener("load", ok, { once: true });
       });
   };
-  document.addEventListener("astro:page-load", mark);
-  mark();
+
+  const initDrag = () => {
+    const wrap = document.querySelector<HTMLElement>(".cuts");
+    if (!wrap) return;
+    let away = 0; // how many are out of place right now
+
+    wrap.querySelectorAll<HTMLElement>(".cut").forEach((el) => {
+      if (el.dataset.bound) return;
+      el.dataset.bound = "true";
+
+      const r = Number(el.dataset.r ?? 0);
+      gsap.set(el, { rotation: r, x: 0, y: 0, scale: 1 });
+
+      let wiggle: gsap.core.Tween | null = null;
+      let home: gsap.core.Tween | null = null;
+      let wait: gsap.core.Tween | null = null;
+      let held = false;
+      let hovered = false;
+      let sx = 0;
+      let sy = 0;
+      let ox = 0;
+      let oy = 0;
+      let isAway = false;
+
+      const setAway = (on: boolean) => {
+        if (on === isAway) return;
+        isAway = on;
+        away += on ? 1 : -1;
+        if (away > 0) wrap.setAttribute("data-away", "");
+        else wrap.removeAttribute("data-away");
+      };
+
+      // between its own tilt and the other side of it, slowly, back and forth
+      const startWiggle = () => {
+        wiggle?.kill();
+        if (reduced()) return;
+        wiggle = gsap.fromTo(
+          el,
+          { rotation: r - WIGGLE },
+          {
+            rotation: r + WIGGLE,
+            duration: 0.9,
+            ease: "sine.inOut",
+            yoyo: true,
+            repeat: -1,
+            overwrite: false,
+          },
+        );
+      };
+      const stopWiggle = () => {
+        wiggle?.kill();
+        wiggle = null;
+      };
+
+      el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse" || !wide()) return;
+        hovered = true;
+        home?.kill();
+        gsap.to(el, {
+          scale: GRAB_SCALE,
+          duration: 0.3,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+        if (!held) startWiggle();
+      });
+
+      el.addEventListener("pointerleave", () => {
+        hovered = false;
+        if (held) return;
+        stopWiggle();
+        gsap.to(el, {
+          scale: 1,
+          rotation: r,
+          duration: 0.45,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+      });
+
+      el.addEventListener("pointerdown", (e) => {
+        if (!wide() || e.button !== 0) return;
+        held = true;
+        wait?.kill();
+        home?.kill();
+        stopWiggle();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add("is-held");
+        setAway(true);
+        sx = e.clientX;
+        sy = e.clientY;
+        ox = Number(gsap.getProperty(el, "x"));
+        oy = Number(gsap.getProperty(el, "y"));
+        gsap.to(el, {
+          rotation: r,
+          scale: GRAB_SCALE,
+          duration: 0.25,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+        e.preventDefault();
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!held) return;
+        gsap.set(el, { x: ox + (e.clientX - sx), y: oy + (e.clientY - sy) });
+      });
+
+      const release = () => {
+        if (!held) return;
+        held = false;
+        el.classList.remove("is-held");
+        if (!hovered)
+          gsap.to(el, {
+            scale: 1,
+            duration: 0.3,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+        else startWiggle();
+
+        // it stays where it was dropped for a few seconds, then goes back to its spot
+        wait = gsap.delayedCall(reduced() ? 0.3 : HOLD, () => {
+          stopWiggle();
+          home = gsap.to(el, {
+            x: 0,
+            y: 0,
+            rotation: r,
+            scale: 1,
+            duration: reduced() ? 0 : 0.9,
+            ease: "elastic.out(1, 0.6)",
+            overwrite: "auto",
+            onComplete: () => setAway(false),
+          });
+        });
+      };
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+    });
+  };
+
+  const init = () => {
+    mark();
+    initDrag();
+  };
+  document.addEventListener("astro:page-load", init);
+  init();
 </script>
