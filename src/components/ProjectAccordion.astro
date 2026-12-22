@@ -69,9 +69,10 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
           inert
         >
           <div class="pa-inner">
-            <div class="grid gap-6 pb-12 pt-1 md:grid-cols-[minmax(0,18rem)_1fr] md:gap-12 md:pb-14">
-              <!-- the square: the project's screens, one at a time while it is open -->
-              <div class="pa-square relative aspect-square w-full max-w-[18rem] overflow-hidden rounded-lg bg-bg2">
+            <div class="grid gap-6 pb-12 pt-1 md:grid-cols-[minmax(0,26rem)_1fr] md:gap-12 md:pb-14">
+              <!-- the frame: the project's screens, one at a time while it is open. It has the same 16:10
+                     shape as the hover frame, so the hover frame can land in it exactly. -->
+              <div class="pa-square relative aspect-[16/10] w-full max-w-[26rem] overflow-hidden rounded-lg bg-bg2">
                 {p.shots.map((src, i) =>
                   isVideo(src) ? (
                     <video
@@ -307,12 +308,15 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
       );
     };
 
+    // stops the cycle and empties the frame, so the next time it opens it starts blank
     const stopShots = (item: HTMLElement) => {
       window.clearInterval(timers.get(item));
       timers.delete(item);
-      item
-        .querySelectorAll<HTMLVideoElement>("video[data-pa-shot]")
-        .forEach((v) => v.pause());
+      index.delete(item);
+      item.querySelectorAll<Shot>("[data-pa-shot]").forEach((el) => {
+        el.removeAttribute("data-on");
+        if (el instanceof HTMLVideoElement) el.pause();
+      });
     };
 
     // ---------- open and close ----------
@@ -323,8 +327,10 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
       item.toggleAttribute("data-open", open);
       trigger.setAttribute("aria-expanded", String(open));
       panel.inert = !open;
-      if (open && startNow) startShots(item);
-      else if (!open) stopShots(item);
+      if (open) {
+        stopShots(item); // always begin from an empty frame
+        if (startNow) startShots(item);
+      } else stopShots(item);
     };
 
     const anyOpen = () => items.some((i) => i.hasAttribute("data-open"));
