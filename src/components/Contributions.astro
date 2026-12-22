@@ -1,0 +1,156 @@
+---
+// Contributions: the roles held and the projects helped along, in one list.
+//
+// On a mouse, hovering a row slides the logo out from the left edge while the text eases over to
+// make room. On touch there is no hover, so the logo simply sits beside the name. A logo that is
+// missing shows a monogram tile instead of a broken image.
+import { contributions } from "../data/contributions";
+---
+
+<ul class="ct" data-ct>
+  {contributions.map((c) => {
+    const Tag = c.href ? "a" : "div";
+    return (
+      <li class="border-b border-border">
+        <Tag
+          class="ct-row relative flex items-baseline justify-between gap-6 overflow-hidden py-4 md:py-5"
+          {...(c.href
+            ? { href: c.href, target: "_blank", rel: "noopener noreferrer" }
+            : {})}
+        >
+          <span class="ct-logo" aria-hidden="true">
+            <span class="ct-mono">{c.name.charAt(0)}</span>
+            {c.logo && (
+              <img
+                src={c.logo}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onerror="this.remove()"
+              />
+            )}
+          </span>
+
+          <span class="ct-text flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-baseline md:gap-4">
+            <span class="inline-flex items-center gap-2 text-base font-medium text-fg md:text-xl">
+              {c.name}
+              {c.href && (
+                <svg
+                  class="ct-arrow size-3.5 shrink-0 md:size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              )}
+            </span>
+            <span class="font-display text-xs text-muted">{c.what}</span>
+          </span>
+
+          <span class="flex shrink-0 flex-col items-end gap-1 text-right md:flex-row md:items-baseline md:gap-6">
+            <span class="hidden font-display text-[0.6875rem] uppercase tracking-[0.18em] text-muted md:inline">
+              {c.kind}
+            </span>
+            <span class="font-display text-xs text-muted">{c.year}</span>
+          </span>
+        </Tag>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .ct-row {
+    transition: opacity 0.25s ease;
+  }
+  .ct-arrow {
+    opacity: 0;
+    transform: translate(-4px, 4px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+  .ct-row:hover .ct-arrow,
+  .ct-row:focus-visible .ct-arrow {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* the logo: a small rounded tile (the monogram underneath, the picture on top) */
+  .ct-logo {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    background: color-mix(in srgb, var(--fg) 7%, transparent);
+    transform: translate(-130%, -50%);
+    opacity: 0;
+    transition:
+      transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .ct-mono {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .ct-logo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.2rem;
+    background: var(--bg);
+  }
+
+  .ct-text {
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* mouse: the logo slides out and pushes the text across; the other rows step back */
+  @media (hover: hover) and (pointer: fine) {
+    .ct-row:hover .ct-logo,
+    .ct-row:focus-visible .ct-logo {
+      transform: translate(0, -50%);
+      opacity: 1;
+    }
+    .ct-row:hover .ct-text,
+    .ct-row:focus-visible .ct-text {
+      transform: translateX(2.5rem);
+    }
+    .ct:hover .ct-row:not(:hover) {
+      opacity: 0.4;
+    }
+  }
+
+  /* touch: no hover, so the logo is simply there beside the name */
+  @media not all and (hover: hover) and (pointer: fine) {
+    .ct-logo {
+      transform: translateY(-50%);
+      opacity: 1;
+    }
+    .ct-text {
+      padding-left: 2.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ct-logo,
+    .ct-text,
+    .ct-arrow {
+      transition: none;
+    }
+  }
+</style>

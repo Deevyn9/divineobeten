@@ -1,12 +1,11 @@
 ---
 import { getCollection } from "astro:content";
 import FeaturedExplorations from "../components/FeaturedExplorations.astro";
-import LinkList from "../components/LinkList.astro";
+import Contributions from "../components/Contributions.astro";
 import ProjectAccordion from "../components/ProjectAccordion.astro";
 import type { ProjectRow } from "../types/project";
 import Layout from "../layouts/Layout.astro";
 import TimeDiff from "../components/TimeDiff.astro";
-import type { Entry } from "../types/entry";
 
 // every project in the "projects" collection, in order. Each one opens in place on this page,
 // so there are no separate project pages.
@@ -33,40 +32,6 @@ const projects: ProjectRow[] = (await getCollection("projects"))
       liveLocked: (p.data as { liveLocked?: boolean }).liveLocked ?? false,
     };
   });
-
-// experience stays here for now; it becomes a collection when the role pages exist
-const experience: Entry[] = [
-  {
-    title: "SeguraPay",
-    sub: "Software Engineer, Frontend",
-    year: "2024 — Present",
-    href: "/experience/segura-pay",
-  },
-  {
-    title: "Illusion Services",
-    sub: "Frontend Developer",
-    year: "2024 — 2025",
-    href: "/experience/illusion-services",
-  },
-  {
-    title: "Medorii Innovations",
-    sub: "Frontend Developer",
-    year: "2023",
-    href: "/experience/medorii",
-  },
-  {
-    title: "Stunhaul",
-    sub: "Frontend Developer",
-    year: "2022",
-    href: "/experience/stunhaul",
-  },
-  {
-    title: "Freelance",
-    sub: "Frontend Developer",
-    year: "2022 — 2023",
-    href: "/experience/freelance",
-  },
-];
 
 // the three identities that cycle under the name; the first is the default
 const ROLES = ["Frontend Engineer", "Design Engineer", "Creative Developer"];
@@ -210,17 +175,17 @@ const socials = [
         <ProjectAccordion items={projects} />
       </section>
 
-      <!-- experience -->
-      <section id="experience" class="pt-20 lg:pt-32">
+      <!-- contributions: the roles I have held and the projects I have helped build -->
+      <section id="contributions" class="pt-20 lg:pt-32">
         <div class="mb-7">
           <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
-            Where I've worked
+            Roles and projects
           </p>
           <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
-            Experience
+            Contributions
           </h2>
         </div>
-        <LinkList items={experience} />
+        <Contributions />
       </section>
 
       <!-- craft: the existing component, renamed on the page -->
