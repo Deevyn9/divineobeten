@@ -23,8 +23,12 @@ const projects: ProjectRow[] = (await getCollection("projects"))
       tags: p.data.tags,
       // the picture that trails the cursor: a "preview" field (a gif) if there is one, else the cover
       preview: (p.data as { preview?: string }).preview ?? p.data.image,
-      // the cover is made for cards and is mostly empty space, so the open square uses the screens
-      shots: screens.length ? screens : [p.data.image],
+      // the open square starts with the same picture the hover frame showed (so the frame can land
+      // in it), then plays the project's screens
+      shots: [
+        (p.data as { preview?: string }).preview ?? p.data.image,
+        ...screens,
+      ].filter((src, i, all) => Boolean(src) && all.indexOf(src) === i),
       live: p.data.live,
       liveLocked: (p.data as { liveLocked?: boolean }).liveLocked ?? false,
     };

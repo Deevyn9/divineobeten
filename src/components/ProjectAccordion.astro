@@ -77,6 +77,7 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
                     <video
                       class="pa-shot"
                       data-pa-shot
+                      data-cover={i === 0 ? "" : undefined}
                       data-src={src}
                       muted
                       loop
@@ -88,6 +89,7 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
                     <img
                       class="pa-shot"
                       data-pa-shot
+                      data-cover={i === 0 ? "" : undefined}
                       data-src={src}
                       alt={i === 0 ? `${p.title} preview` : ""}
                       aria-hidden={i === 0 ? undefined : "true"}
@@ -221,6 +223,15 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
   .pa-shot[data-on] {
     visibility: visible;
   }
+  /* the first picture is the hover frame's own picture: it fills the square exactly the way the
+     frame does, so the frame can land in the square without any change showing */
+  .pa-shot[data-cover] {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+  }
 </style>
 
 <script>
@@ -243,6 +254,7 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
     );
     // set properly further down, once the trailing frame exists
     let hideFrame = () => {};
+    const frameEl = root.querySelector<HTMLElement>("[data-pa-frame]");
     const timers = new Map<HTMLElement, number>();
     const index = new Map<HTMLElement, number>();
 
@@ -304,35 +316,93 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
     };
 
     // ---------- open and close ----------
-    const setOpen = (item: HTMLElement, open: boolean) => {
+    const setOpen = (item: HTMLElement, open: boolean, startNow = true) => {
       const trigger = item.querySelector<HTMLElement>("[data-pa-trigger]");
       const panel = item.querySelector<HTMLElement>("[data-pa-panel]");
       if (!trigger || !panel) return;
       item.toggleAttribute("data-open", open);
       trigger.setAttribute("aria-expanded", String(open));
       panel.inert = !open;
-      if (open) startShots(item);
-      else stopShots(item);
+      if (open && startNow) startShots(item);
+      else if (!open) stopShots(item);
     };
+
+    const anyOpen = () => items.some((i) => i.hasAttribute("data-open"));
+
+    // keep the row you opened comfortably in view
+    const settleView = (item: HTMLElement) => {
+      const r = item.getBoundingClientRect();
+      if (r.top < 72 || r.bottom > window.innerHeight) {
+        window.scrollTo({
+          top: window.scrollY + r.top - 96,
+          behavior: reduced() ? "auto" : "smooth",
+        });
+      }
+    };
+
+    let flying = false;
 
     const toggle = (item: HTMLElement) => {
       const willOpen = !item.hasAttribute("data-open");
       items.forEach((o) => o !== item && setOpen(o, false));
-      setOpen(item, willOpen);
-      hideFrame();
 
-      // keep the row you opened comfortably in view
-      if (willOpen) {
-        window.setTimeout(() => {
-          const r = item.getBoundingClientRect();
-          if (r.top < 72 || r.bottom > window.innerHeight) {
-            window.scrollTo({
-              top: window.scrollY + r.top - 96,
-              behavior: reduced() ? "auto" : "smooth",
-            });
-          }
-        }, 420);
+      if (!willOpen) {
+        setOpen(item, false);
+        return;
       }
+
+      // is the hover frame showing right now? then it travels into the square
+      const carrying =
+        !!frameEl &&
+        !reduced() &&
+        Number(gsap.getProperty(frameEl, "autoAlpha")) > 0.05;
+
+      setOpen(item, true, !carrying);
+      if (!carrying) {
+        hideFrame();
+        window.setTimeout(() => settleView(item), reduced() ? 0 : 420);
+        return;
+      }
+
+      // wait for the row to finish opening, then fly the frame to the square
+      flying = true;
+      window.setTimeout(() => {
+        const square = item.querySelector<HTMLElement>(".pa-square");
+        const f = frameEl;
+        if (!f || !square) {
+          flying = false;
+          startShots(item);
+          return;
+        }
+        const to = square.getBoundingClientRect();
+        const from = f.getBoundingClientRect();
+        gsap.set(f, {
+          aspectRatio: "auto",
+          width: from.width,
+          height: from.height,
+        });
+        gsap.to(f, {
+          x: to.left,
+          y: to.top,
+          width: to.width,
+          height: to.height,
+          rotation: 0,
+          scale: 1,
+          duration: 0.6,
+          ease: "power3.inOut",
+          overwrite: "auto",
+          onComplete: () => {
+            // the square takes over from the frame in the same instant
+            startShots(item);
+            gsap.set(f, {
+              autoAlpha: 0,
+              clearProps: "width,height,aspectRatio",
+            });
+            flying = false;
+            settleView(item);
+          },
+        });
+      }, 430);
     };
 
     items.forEach((item) => {
@@ -403,7 +473,7 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
     let current = "";
 
     root.addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
+      if (e.pointerType === "touch" || flying) return;
       const [x, y] = place(e);
       xTo(x);
       yTo(y);
@@ -419,7 +489,9 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
       const target = e.target as Element;
       const item = target.closest<HTMLElement>("[data-pa-item]");
       const trigger = target.closest<HTMLElement>("[data-pa-trigger]");
-      if (!item || !trigger || item.hasAttribute("data-open")) {
+      if (flying) return;
+      // while any project is open the frame stays away, whatever row the pointer is over
+      if (!item || !trigger || anyOpen()) {
         hideFrame();
         return;
       }
@@ -441,7 +513,9 @@ const short = (year: string) => `’${String(year).slice(-2)}`;
         overwrite: "auto",
       });
     });
-    root.addEventListener("pointerleave", hideFrame);
+    root.addEventListener("pointerleave", () => {
+      if (!flying) hideFrame();
+    });
 
     const broken = () => {
       frame.style.display = "none";
