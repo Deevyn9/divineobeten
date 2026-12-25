@@ -5,16 +5,15 @@ const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     category: z.string(),
-    year: z.string(),
-    featured: z.boolean().default(false),
-    order: z.number().optional(),
+    year: z.union([z.string(), z.number()]),
     description: z.string(),
     tags: z.array(z.string()),
     image: z.string(),
     images: z.array(z.string()).optional(),
+    preview: z.string().optional(),
     live: z.string().optional(),
     liveLocked: z.boolean().optional(),
-    caseStudy: z.boolean().default(true),
+    order: z.number().optional(),
   }),
 });
 
