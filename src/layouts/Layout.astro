@@ -43,10 +43,9 @@ const socialImage = new URL(image, siteUrl).toString();
       })();
     </script>
 
-    <!-- theme: saved choice wins, otherwise follow the OS -->
+    <!-- theme: saved choice wins, otherwise dark (whatever the visitor's OS is set to) -->
     <script is:inline>
       (function () {
-        var mq = window.matchMedia("(prefers-color-scheme: dark)");
         function saved() {
           try {
             return localStorage.getItem("theme");
@@ -56,14 +55,11 @@ const socialImage = new URL(image, siteUrl).toString();
         }
         window.__applyTheme = function (root) {
           var s = saved();
-          var dark = s ? s === "dark" : mq.matches;
+          var dark = s ? s === "dark" : true;
           root.classList.toggle("dark", dark);
           return dark;
         };
         window.__applyTheme(document.documentElement);
-        mq.addEventListener("change", function () {
-          if (!saved()) window.__applyTheme(document.documentElement);
-        });
       })();
     </script>
 
@@ -163,16 +159,7 @@ const socialImage = new URL(image, siteUrl).toString();
     </noscript>
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta
-      name="theme-color"
-      content="#ffffff"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#0b0b0c"
-      media="(prefers-color-scheme: dark)"
-    />
+    <meta name="theme-color" content="#0b0b0c" />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
