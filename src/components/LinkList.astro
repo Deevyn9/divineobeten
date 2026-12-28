@@ -163,6 +163,14 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
       const still = el instanceof HTMLVideoElement && reduced();
       el.setAttribute("src", still ? `${src}#t=0.1` : src);
     }
+    // the box takes the clip's own shape, so there are no bars above and below it
+    if (el instanceof HTMLVideoElement && !el.dataset.sized) {
+      el.dataset.sized = "true";
+      el.addEventListener("loadedmetadata", () => {
+        if (el.videoWidth && el.parentElement)
+          el.parentElement.style.aspectRatio = `${el.videoWidth} / ${el.videoHeight}`;
+      });
+    }
     if (el instanceof HTMLVideoElement && !reduced()) {
       el.muted = true; // iOS needs the property as well as the attribute
       el.play().catch(() => {});
@@ -237,6 +245,7 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
         // swap what the frame shows: a still/gif in the img, or a looping video
         const showMedia = (src: string) => {
           frame.style.display = "";
+          frame.style.aspectRatio = ""; // back to the default shape until the clip says otherwise
           if (isVideo(src) && video) {
             img.style.display = "none";
             video.style.display = "";
@@ -251,6 +260,12 @@ const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
             img.src = src;
           }
         };
+
+        // the frame takes the clip's own shape, so there are no bars above and below it
+        video?.addEventListener("loadedmetadata", () => {
+          if (video.videoWidth)
+            frame.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+        });
 
         let lastX = 0;
         let settle: number | undefined;
