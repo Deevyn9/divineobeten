@@ -49,14 +49,20 @@ import { contributions } from "../data/contributions";
                 </svg>
               )}
             </span>
-            <span class="font-display text-xs text-muted">{c.what}</span>
+            <span class="font-display text-xs text-muted">
+              {c.what}
+              {c.field && <span class="opacity-70"> · {c.field}</span>}
+            </span>
           </span>
 
           <span class="flex shrink-0 flex-col items-end gap-1 text-right md:flex-row md:items-baseline md:gap-6">
             <span class="hidden font-display text-[0.6875rem] uppercase tracking-[0.18em] text-muted md:inline">
               {c.kind}
             </span>
-            <span class="font-display text-xs text-muted">{c.year}</span>
+            <span class="inline-flex items-center gap-2 font-display text-xs text-muted">
+              {c.current && <span class="ct-live" aria-label="Current" />}
+              {c.year}
+            </span>
           </span>
         </Tag>
       </li>
@@ -100,10 +106,21 @@ import { contributions } from "../data/contributions";
       opacity 0.25s ease;
     pointer-events: none;
   }
+  /* the stand-in for a missing logo: the first letter, in cursive */
   .ct-mono {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--muted);
+    font-family:
+      "Satisfy", "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--fg);
+    opacity: 0.85;
+  }
+  .ct-live {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: #16c47f;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #16c47f 25%, transparent);
   }
   .ct-logo img {
     position: absolute;
