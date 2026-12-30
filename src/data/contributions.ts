@@ -34,8 +34,8 @@ export const contributions: Contribution[] = [
   {
     name: "Ricinex",
     kind: "project",
-    what: "Compliance platform for financial institutions",
-    field: "Fintech",
+    what: "Frontend Engineer",
+    field: "Compliance platform for financial institutions",
     year: "Aug 2026",
     logo: "/images/logos/ricinex.svg",
   },
