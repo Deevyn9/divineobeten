@@ -63,7 +63,7 @@ export const profiles: Record<"music" | "gym" | "running" | "anime", Profile> = 
     name: "Divine",
     // No card and no link: hovering "running" shows these three Strava screenshots above the word,
     // left (-4deg), middle (0deg) and right (45deg).
-    photos: ["/about/run-1.jpg", "/about/run-2.jpg", "/about/run-3.jpg"], // TODO: add these screenshots
+    photos: ["/about/run-1.png", "/about/run-2.png", "/about/run-3.png"],
   },
   anime: {
     platform: "MyAnimeList",
