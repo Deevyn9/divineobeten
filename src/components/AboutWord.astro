@@ -3,7 +3,7 @@
 // its own colour. Words that do nothing get no underline: leave them as plain text.
 //
 //   <AboutWord kind="music">music</AboutWord>                     a profile card on hover
-//   <AboutWord kind="running">running</AboutWord>                 three screenshots above the word on hover (no card)
+//   <AboutWord kind="running">running</AboutWord>                 a stack of three screenshots above the word on hover (no card); click one to read it
 //   <AboutWord modal color="#14B8A6">songs everyone should…</AboutWord>   opens the listening room
 //
 // A card floats just above the word (below it if there is no room), is kept on screen, fades in
@@ -45,8 +45,8 @@ const style = `--sq:${line(1.6)};--sq-h:${line(2.2)}`;
 
 // a word with screenshots shows only those, never a card. Any other word shows its profile card.
 const photos = profile?.photos?.slice(0, 3) ?? [];
-const angles = [-4, 0, 45]; // left, middle, right, in degrees
-const spread = [-66, 0, 66]; // how far each one sits from the middle, in px
+const angles = [-30, 0, 30]; // left, middle, right, in degrees
+const spread = [-120, 0, 120]; // how far each side one sits from the middle one, in px (the middle one is on top)
 const url = profile?.url;
 const hasFan = photos.length > 0;
 const hasCard = !hasFan && Boolean(url);
@@ -77,13 +77,16 @@ const hasCard = !hasFan && Boolean(url);
 
     {hasFan && (
       <span class="fan" data-fan aria-hidden="true">
+        <span class="fan-backdrop" data-fan-backdrop />
         {photos.map((src, i) => (
           <span
             class="fan-photo"
             data-fan-photo
             data-r={angles[i]}
             data-label={`run ${i + 1}`}
-            style={`--fx:${spread[i]}px;z-index:${i === 1 ? 3 : i === 0 ? 1 : 2}`}
+            data-x={spread[i]}
+            data-z={[1, 2, 3][i]}
+            style={`z-index: ${i === 0 ? 3 : i === 2 ? 2 : 1}`}
           >
             <img data-src={src} alt="" />
           </span>
@@ -189,6 +192,7 @@ const hasCard = !hasFan && Boolean(url);
   .word {
     position: relative;
     color: inherit;
+    cursor: help;
     padding-bottom: 0.14em;
     background-image: var(--sq);
     background-repeat: repeat-x;
@@ -447,31 +451,59 @@ const hasCard = !hasFan && Boolean(url);
   }
 
   /* ---------- the Strava screenshots ----------
-     No card: three phone screenshots stand just above the word while it is hovered, tipped -4, 0
-     and 45 degrees, each turning about its own bottom edge. */
+     No card: three phone screenshots come out of the word together and spread: the middle one stays
+     upright on top, the other two tip -30 and 30 degrees and sit behind it, on either side, so all
+     three can be read. Click one and it moves to the middle of the screen and grows; click anywhere
+     and it goes back. */
   .fan {
     position: absolute;
-    left: 50%;
+    left: calc(50% + var(--dx, 0px));
     bottom: 100%;
     width: 0;
     height: 0;
-    transform: translateX(var(--dx, 0px));
+    z-index: 80;
     visibility: hidden;
     pointer-events: none;
+  }
+  /* an invisible bridge over the gap between the word and the pile, so the pointer can travel up
+     to a screenshot without the hover ending */
+  .fan::before {
+    content: "";
+    position: absolute;
+    left: -6rem;
+    width: 12rem;
+    bottom: 0;
+    height: 1.75rem;
+    pointer-events: auto;
+  }
+  /* the dim layer behind an opened screenshot; it is a fixed, full-screen layer, and a click on it
+     puts the screenshot back */
+  .fan-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    cursor: zoom-out;
+  }
+  .fan-backdrop[data-on] {
+    pointer-events: auto;
   }
   /* a framed screenshot. Until the real picture is in place (or if it is missing) the frame
      shows a striped placeholder with its name, so the hover always has something to show. */
   .fan-photo {
     position: absolute;
-    left: calc(var(--fx) - 2.875rem);
-    bottom: 0.7rem;
+    left: -4.5rem; /* all three start in the same place; the script spreads them */
+    bottom: 1.5rem;
     display: grid;
     place-items: center;
     overflow: hidden;
-    width: 5.75rem;
+    width: 9rem;
     aspect-ratio: 9 / 16;
     border: 3px solid #fff;
-    border-radius: 0.7rem;
+    border-radius: 0.8rem;
     background: repeating-linear-gradient(
       135deg,
       #ececec 0 8px,
@@ -480,8 +512,13 @@ const hasCard = !hasFan && Boolean(url);
     box-shadow:
       0 0 0 1px rgb(0 0 0 / 0.12),
       0 12px 26px -10px rgb(0 0 0 / 0.5);
-    transform-origin: 50% 100%;
+    transform-origin: 50% 50%;
     opacity: 0;
+    pointer-events: auto;
+    cursor: zoom-in;
+  }
+  .fan-photo[data-open] {
+    cursor: zoom-out;
   }
   .fan-photo::before {
     content: attr(data-label);
@@ -508,9 +545,9 @@ const hasCard = !hasFan && Boolean(url);
   const PAD = 12; // keep this far from the screen's edges
   const CUTOUT_OVERHANG = 64; // how far the cutout sticks out of the card's right edge
   const CUTOUT_HEIGHT = 144;
-  // how far the screenshots reach from the middle of the word (the 45 degree one reaches furthest right)
-  const FAN_LEFT = 112;
-  const FAN_RIGHT = 190;
+  // how far the pile of screenshots reaches either side of the middle of the word
+  const FAN_HALF = 126; // half the width of a tipped screenshot
+  const FAN_SPREAD = 88; // how far a side screenshot sits from the middle one
 
   type W = {
     el: HTMLElement;
@@ -519,10 +556,12 @@ const hasCard = !hasFan && Boolean(url);
     cutout: HTMLElement | null;
     fan: HTMLElement | null;
     photos: HTMLElement[];
+    expanded: HTMLElement | null;
     open: boolean;
     loaded: boolean;
     show: () => void;
     close: () => void;
+    collapse: () => void;
   };
   const words = new Set<W>();
   let outsideBound = false;
@@ -560,14 +599,27 @@ const hasCard = !hasFan && Boolean(url);
     w.pv.style.setProperty("--dx", `${dx}px`);
   };
 
+  // on a narrow screen the side screenshots sit closer in, so the whole spread stays on screen
+  const spreadK = () =>
+    Math.max(
+      0.35,
+      Math.min(
+        1,
+        (window.innerWidth - 2 * PAD - 2 * FAN_HALF) / (2 * FAN_SPREAD),
+      ),
+    );
+  const restX = (photo: HTMLElement) =>
+    Number(photo.dataset.x ?? 0) * spreadK();
+
   const placeFan = (w: W) => {
     if (!w.fan) return;
     const word = w.el.getBoundingClientRect();
     const middle = word.left + word.width / 2;
+    const reach = FAN_HALF + FAN_SPREAD * spreadK();
     let dx = 0;
-    if (middle - FAN_LEFT < PAD) dx = PAD - (middle - FAN_LEFT);
-    else if (middle + FAN_RIGHT > window.innerWidth - PAD)
-      dx = window.innerWidth - PAD - (middle + FAN_RIGHT);
+    if (middle - reach < PAD) dx = PAD - (middle - reach);
+    else if (middle + reach > window.innerWidth - PAD)
+      dx = window.innerWidth - PAD - (middle + reach);
     w.fan.style.setProperty("--dx", `${dx}px`);
   };
 
@@ -585,11 +637,20 @@ const hasCard = !hasFan && Boolean(url);
       const photos = Array.from(
         el.querySelectorAll<HTMLElement>("[data-fan-photo]"),
       );
+      const backdrop = el.querySelector<HTMLElement>("[data-fan-backdrop]");
       if (!fan && !(pv && card)) return;
 
       if (card) gsap.set(card, { opacity: 0, y: 8, scale: 0.96 });
       if (cutout) gsap.set(cutout, { opacity: 0, x: 14 });
-      gsap.set(photos, { opacity: 0, scale: 0.5, y: 18, rotation: 0 });
+      gsap.set(photos, {
+        opacity: 0,
+        scale: 0.5,
+        x: 0,
+        y: 18,
+        rotation: 0,
+        zIndex: (_i: number, t: Element) =>
+          Number((t as HTMLElement).dataset.z ?? 1),
+      });
 
       const d = () => (reduced() ? 0 : 1);
 
@@ -655,7 +716,7 @@ const hasCard = !hasFan && Boolean(url);
         }
       };
 
-      // the screenshots rise from the word and settle at their own angles
+      // the screenshots come out of the word together, then spread to their own places and angles
       const showFan = () => {
         if (!fan) return;
         load(w);
@@ -664,12 +725,12 @@ const hasCard = !hasFan && Boolean(url);
         gsap.to(photos, {
           opacity: 1,
           scale: 1,
+          x: (_i: number, t: Element) => restX(t as HTMLElement),
           y: 0,
           rotation: (_i: number, t: Element) =>
             Number((t as HTMLElement).dataset.r ?? 0),
-          duration: 0.55 * d(),
-          ease: "back.out(1.7)",
-          stagger: { each: 0.07 * d(), from: "center" },
+          duration: 0.6 * d(),
+          ease: "back.out(1.4)",
           overwrite: true,
         });
       };
@@ -679,17 +740,102 @@ const hasCard = !hasFan && Boolean(url);
         gsap.to(photos, {
           opacity: 0,
           scale: 0.6,
+          x: 0,
           y: 12,
           rotation: 0,
           duration: 0.22 * d(),
           ease: "power2.in",
-          stagger: 0.02 * d(),
           overwrite: true,
           onComplete: () => {
             if (!w.open) fan.style.visibility = "hidden";
           },
         });
       };
+
+      // ----- opening one screenshot: it moves to the middle of the screen and grows -----
+      let scrolledFrom = 0;
+      const onScrollAway = () => {
+        if (Math.abs(window.scrollY - scrolledFrom) > 40) w.collapse();
+      };
+
+      const expand = (photo: HTMLElement) => {
+        if (w.expanded) return;
+        w.expanded = photo;
+        photo.dataset.open = "";
+        // a bounding box is always centred on the photo's centre, however it is tipped or scaled
+        const r = photo.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(
+          (vh * 0.84) / photo.offsetHeight,
+          (vw * 0.92) / photo.offsetWidth,
+        );
+        scrolledFrom = window.scrollY;
+        window.addEventListener("scroll", onScrollAway, { passive: true });
+        if (backdrop) {
+          backdrop.dataset.on = "";
+          gsap.to(backdrop, {
+            opacity: 1,
+            duration: 0.3 * d(),
+            overwrite: true,
+          });
+        }
+        gsap.set(photo, { zIndex: 20 });
+        gsap.to(photo, {
+          x: `+=${vw / 2 - (r.left + r.width / 2)}`,
+          y: `+=${vh / 2 - (r.top + r.height / 2)}`,
+          scale,
+          rotation: 0,
+          duration: 0.55 * d(),
+          ease: "power3.inOut",
+          overwrite: "auto",
+        });
+      };
+
+      // put the opened screenshot back on the pile
+      const collapse = () => {
+        const photo = w.expanded;
+        if (!photo) return;
+        w.expanded = null;
+        delete photo.dataset.open;
+        window.removeEventListener("scroll", onScrollAway);
+        if (backdrop) {
+          delete backdrop.dataset.on;
+          gsap.to(backdrop, {
+            opacity: 0,
+            duration: 0.3 * d(),
+            overwrite: true,
+          });
+        }
+        gsap.to(photo, {
+          x: restX(photo),
+          y: 0,
+          scale: 1,
+          rotation: Number(photo.dataset.r ?? 0),
+          duration: 0.5 * d(),
+          ease: "power3.inOut",
+          overwrite: "auto",
+          onComplete: () => {
+            gsap.set(photo, { zIndex: Number(photo.dataset.z ?? 1) });
+            // the pointer left while it was open: now the pile can go too
+            if (w.open && !el.matches(":hover") && !el.matches(":focus-within"))
+              w.close();
+          },
+        });
+      };
+
+      photos.forEach((photo) => {
+        photo.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (w.expanded === photo) collapse();
+          else if (!w.expanded) expand(photo);
+          else collapse();
+        });
+      });
+      backdrop?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        collapse();
+      });
 
       const w: W = {
         el,
@@ -698,6 +844,7 @@ const hasCard = !hasFan && Boolean(url);
         cutout,
         fan,
         photos,
+        expanded: null,
         open: false,
         loaded: false,
         show() {
@@ -707,10 +854,27 @@ const hasCard = !hasFan && Boolean(url);
           if (fan) showFan();
           else showCard();
         },
+        collapse,
         close() {
           if (!w.open) return;
           w.open = false;
           el.removeAttribute("data-open");
+          if (w.expanded) {
+            // closed from outside (Escape, resize...) while a screenshot is open: put it away at once
+            const photo = w.expanded;
+            w.expanded = null;
+            delete photo.dataset.open;
+            window.removeEventListener("scroll", onScrollAway);
+            if (backdrop) {
+              delete backdrop.dataset.on;
+              gsap.to(backdrop, {
+                opacity: 0,
+                duration: 0.2 * d(),
+                overwrite: true,
+              });
+            }
+            gsap.set(photo, { zIndex: Number(photo.dataset.z ?? 1) });
+          }
           if (fan) hideFan();
           else hideCard();
         },
@@ -721,7 +885,12 @@ const hasCard = !hasFan && Boolean(url);
       // (tapping a link card follows its link instead)
       el.addEventListener("pointerdown", (e) => {
         if (e.pointerType !== "touch") return;
-        if ((e.target as Element).closest("[data-pv]")) return;
+        if (
+          (e.target as Element).closest(
+            "[data-pv], [data-fan-photo], [data-fan-backdrop]",
+          )
+        )
+          return;
         if (w.open) w.close();
         else {
           words.forEach((o) => o !== w && o.close());
@@ -736,7 +905,7 @@ const hasCard = !hasFan && Boolean(url);
         if (e.pointerType !== "touch") w.show();
       });
       el.addEventListener("pointerleave", (e) => {
-        if (e.pointerType !== "touch") w.close();
+        if (e.pointerType !== "touch" && !w.expanded) w.close();
       });
 
       // keyboard: focus shows it
@@ -744,7 +913,8 @@ const hasCard = !hasFan && Boolean(url);
         if (el.matches(":focus-visible")) w.show();
       });
       el.addEventListener("focusout", (e) => {
-        if (!el.contains(e.relatedTarget as Node | null)) w.close();
+        if (!w.expanded && !el.contains(e.relatedTarget as Node | null))
+          w.close();
       });
     });
 
@@ -757,7 +927,8 @@ const hasCard = !hasFan && Boolean(url);
         words.forEach((w) => w.close());
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") words.forEach((w) => w.close());
+        if (e.key === "Escape")
+          words.forEach((w) => (w.expanded ? w.collapse() : w.close()));
       });
       window.addEventListener("resize", () => words.forEach((w) => w.close()));
     }
