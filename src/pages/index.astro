@@ -7,12 +7,6 @@ import type { ProjectRow } from "../types/project";
 import Layout from "../layouts/Layout.astro";
 import TimeDiff from "../components/TimeDiff.astro";
 
-// every project in the "projects" collection, in order. Each one opens in place on this page,
-// so there are no separate project pages.
-// Which projects show, and in what order:
-//   PINNED  always first, in this order (a project's file name without ".md")
-//   HIDDEN  never shown here (roles that belong in Contributions, or anything you want to park)
-//   the rest follow, in the order of their `order` field
 const PINNED = ["quests", "applymate", "by-oso", "cool-cart"];
 const HIDDEN = ["segura-pay", "stunhaul"];
 const rank = (slug: string) => {
@@ -130,10 +124,6 @@ const socials = [
               Divine Obeten
             </h1>
 
-            <!--
-              The role cycles between three titles. The hidden copies reserve the width of the
-              longest one, so nothing shifts while the visible word scrambles.
-            -->
             <p class="mt-3 text-lg text-muted md:text-2xl">
               <span class="sr-only">{ROLES.join(", ")}</span>
               <span
@@ -191,23 +181,22 @@ const socials = [
         <ProjectAccordion items={projects} />
       </section>
 
-      <!-- contributions: the roles I have held and the projects I have helped build -->
+      <!-- craft: the existing component, renamed on the page -->
+      <div id="craft" class="pt-20 lg:pt-32">
+        <FeaturedExplorations />
+      </div>
+
       <section id="contributions" class="pt-20 lg:pt-32">
         <div class="mb-7">
           <p class="mb-1 font-display text-xs uppercase tracking-[0.2em] text-muted">
             Roles and projects
           </p>
           <h2 class="text-2xl font-medium tracking-normal md:text-3xl">
-            Contributions
+            Experiences
           </h2>
         </div>
         <Contributions />
       </section>
-
-      <!-- craft: the existing component, renamed on the page -->
-      <div id="craft" class="pt-20 lg:pt-32">
-        <FeaturedExplorations />
-      </div>
     </div>
   </main>
 </Layout>
