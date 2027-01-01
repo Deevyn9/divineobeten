@@ -24,8 +24,12 @@ export type Profile = {
   /** your profile link (every card has one) */
   url?: string;
   avatar?: string;
-  /** a wide photo across the top of the card (the gym) */
+  /** the platform's logo, shown in the avatar circle when there is no avatar photo. A letter shows if it can't load */
+  icon?: string;
+  /** a wide photo across the top of the card */
   photo?: string;
+  /** up to three pictures in a row across the top of the card (the gym). Used instead of `photo` */
+  gallery?: string[];
   /** screenshots shown above the word on hover, at -4, 0 and 45 degrees (no card). Strava only */
   photos?: string[];
   /** a cutout that stands beside the card and spills past its edge (the anime) */
@@ -39,41 +43,44 @@ export const profiles: Record<"music" | "gym" | "running" | "anime", Profile> = 
     onAccent: "#0b0b0c",
     dark: true,
     name: "Divine", // TODO
-    handle: "@your-handle", // TODO
+    // (Spotify's user id is a long string, so no handle is shown)
     line: "Playlists, and whatever is on repeat",
     // stats: [{ value: "12", label: "playlists" }],
     cta: "Open on Spotify",
-    url: "https://open.spotify.com/", // TODO: your profile link
+    url: "https://open.spotify.com/user/31femomjbomomecbzqy5lzkqlxhy",
+    icon: "https://www.google.com/s2/favicons?domain=open.spotify.com&sz=128",
     // avatar: "/about/avatar-spotify.jpg",
   },
   gym: {
     platform: "Hevy",
     accent: "#7C5CFF",
     name: "Divine", // TODO
-    handle: "@your-handle", // TODO
+    handle: "@obe10",
     line: "My training log",
     // stats: [{ value: "200", label: "workouts" }],
-    cta: "See my training",
-    url: "https://www.hevyapp.com/", // TODO: your profile link
-    photo: "/about/gym.jpg", // TODO: add this photo
+    cta: "See my routines",
+    url: "https://hevy.com/user/obe10",
+    icon: "https://www.google.com/s2/favicons?domain=hevy.com&sz=128",
+    gallery: ["/about/gym-1.jpg", "/about/gym-2.jpg", "/about/gym-3.jpg"], // TODO: add these photos
   },
   running: {
     platform: "Strava",
     accent: "#FC4C02",
     name: "Divine",
     // No card and no link: hovering "running" shows these three Strava screenshots above the word,
-    // left (-4deg), middle (0deg) and right (45deg).
-    photos: ["/about/run-1.png", "/about/run-2.png", "/about/run-3.png"],
+    // left (-30deg), middle (0deg) and right (30deg).
+    photos: ["/about/run-1.png", "/about/run-2.png", "/about/run-3.png"], // TODO: add these screenshots
   },
   anime: {
     platform: "MyAnimeList",
     accent: "#2E51A2",
     name: "Divine", // TODO
-    handle: "@your-handle", // TODO
+    handle: "@deevyn",
     line: "What I've watched",
     // stats: [{ value: "150", label: "watched" }],
     cta: "Open my list",
-    url: "https://myanimelist.net/", // TODO: your profile link
+    url: "https://myanimelist.net/profile/deevyn",
+    icon: "https://www.google.com/s2/favicons?domain=myanimelist.net&sz=128",
     cutout: "/about/ichigo.png", // TODO: add your cutout (a transparent PNG)
   },
 };
