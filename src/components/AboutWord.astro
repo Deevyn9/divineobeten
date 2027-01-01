@@ -44,7 +44,9 @@ const line = (width: number) =>
 const style = `--sq:${line(1.6)};--sq-h:${line(2.2)}`;
 
 // a word with screenshots shows only those, never a card. Any other word shows its profile card.
-const photos = profile?.photos?.slice(0, 3) ?? [];
+// the data lists the screenshots longest run first (15 km, 10 km, 5 km); on the page they read left
+// to right from the shortest: 5 km, 10 km, 15 km. Stacking and positions are by slot, unchanged.
+const photos = (profile?.photos?.slice(0, 3) ?? []).reverse();
 const angles = [-30, 0, 30]; // left, middle, right, in degrees
 const spread = [-120, 0, 120]; // how far each side one sits from the middle one, in px (the middle one is on top)
 const url = profile?.url;
@@ -111,17 +113,24 @@ const hasCard = !hasFan && Boolean(url);
           target="_blank"
           rel="noopener noreferrer"
         >
-          {profile.photo && (
-            <span class="pv-hero">
-              <img data-src={profile.photo} alt="" />
+          {profile.gallery && profile.gallery.length > 0 ? (
+            <span class="pv-hero pv-hero-row">
+              {profile.gallery.slice(0, 3).map((src) => (
+                <span class="pv-cell">
+                  <img data-src={src} alt="" />
+                </span>
+              ))}
             </span>
+          ) : (
+            profile.photo && (
+              <span class="pv-hero">
+                <img data-src={profile.photo} alt="" />
+              </span>
+            )
           )}
 
           <span class="pv-top">
-            <span class="pv-plat">
-              <i class="pv-dot" />
-              {profile.platform}
-            </span>
+            <span class="pv-plat">{profile.platform}</span>
             {kind === "music" && (
               <span class="pv-eq" aria-hidden="true">
                 <i />
@@ -134,10 +143,13 @@ const hasCard = !hasFan && Boolean(url);
 
           <span class="pv-row">
             <span class="pv-avatar">
+              <span class="pv-letter">{profile.name.charAt(0)}</span>
               {profile.avatar ? (
                 <img data-src={profile.avatar} alt="" />
               ) : (
-                profile.name.charAt(0)
+                profile.icon && (
+                  <img class="pv-icon" data-src={profile.icon} alt="" />
+                )
               )}
             </span>
             <span class="pv-id">
@@ -276,6 +288,22 @@ const hasCard = !hasFan && Boolean(url);
     height: 100%;
     object-fit: cover;
   }
+  /* three frames side by side, with a thin gap between them */
+  .pv-hero-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: var(--bg);
+  }
+  .pv-card[data-dark] .pv-hero-row {
+    background: #101011;
+  }
+  .pv-cell {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
 
   .pv-top {
     display: flex;
@@ -290,12 +318,6 @@ const hasCard = !hasFan && Boolean(url);
     font-size: 0.6875rem;
     letter-spacing: 0.04em;
     color: var(--muted);
-  }
-  .pv-dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 999px;
-    background: var(--acc);
   }
 
   /* little equaliser bars on the music card, dancing while it is open */
@@ -367,10 +389,20 @@ const hasCard = !hasFan && Boolean(url);
       0 0 0 2px #101011,
       0 0 0 4px var(--acc);
   }
+  .pv-letter,
+  .pv-avatar img {
+    grid-area: 1 / 1;
+  }
   .pv-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  /* a platform logo (not a photo): whole, with a little room round it, over the letter */
+  .pv-avatar img.pv-icon {
+    object-fit: contain;
+    padding: 0.5rem;
+    background: #fff;
   }
   .pv-id {
     display: flex;
@@ -482,8 +514,7 @@ const hasCard = !hasFan && Boolean(url);
     position: fixed;
     inset: 0;
     z-index: 0;
-    background: rgb(0 0 0 / 0.6);
-    backdrop-filter: blur(3px);
+    background: rgb(0 0 0 / 0.35);
     opacity: 0;
     pointer-events: none;
     cursor: zoom-out;

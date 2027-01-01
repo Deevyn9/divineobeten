@@ -99,11 +99,16 @@ const letters = "Divine Obeten".split("");
     };
   };
 
-  // a copy of the finished name, on top of everything, that travels to the plan's spot
+  // a copy of the finished name, on top of everything, that travels to the plan's spot.
+  // The copy is one run of text, not one box per letter: separate boxes have no kerning between
+  // them, so the name would be a hair wider than the real one and visibly resize when it lands.
   const startFlight = (plan: Plan, line: HTMLElement) => {
     const r = line.getBoundingClientRect();
-    const clone = line.cloneNode(true) as HTMLElement;
-    clone.removeAttribute("id");
+    const fs0 = parseFloat(getComputedStyle(line).fontSize);
+    const clone = document.createElement("div");
+    clone.className = "curtain-line";
+    clone.setAttribute("aria-hidden", "true");
+    clone.textContent = NAME;
     Object.assign(clone.style, {
       position: "absolute",
       left: `${r.left + window.scrollX}px`,
@@ -111,8 +116,13 @@ const letters = "Divine Obeten".split("");
       margin: "0",
       zIndex: "10000",
       pointerEvents: "none",
+      fontSize: `${fs0}px`,
+      fontKerning: "normal",
     });
     document.body.appendChild(clone);
+    // match the width the separate letters had, so nothing shifts as the flight begins
+    const w0 = clone.getBoundingClientRect().width;
+    if (w0 > 0) clone.style.fontSize = `${(fs0 * r.width) / w0}px`;
     gsap.set(clone, { yPercent: -50 });
     plan.h1.setAttribute("data-name-hold", "");
     line.style.visibility = "hidden"; // the copy stands in for it while it moves
