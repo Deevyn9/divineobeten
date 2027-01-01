@@ -11,6 +11,7 @@
 // Running has no card and no link: its screenshots simply appear above the word. On touch, a tap
 // opens it and a tap anywhere else closes it. Pictures are only fetched the first time something opens.
 
+import { Icon } from "astro-icon/components";
 import { profiles } from "../data/about";
 
 type Kind = "music" | "gym" | "running" | "anime";
@@ -175,7 +176,7 @@ const hasCard = !hasFan && Boolean(url);
           <span class="pv-cta">
             {profile.cta ?? "Open profile"}
             <span class="pv-arrow" aria-hidden="true">
-              ↗
+              <Icon name="lucide:arrow-up-right" class="size-4" />
             </span>
           </span>
 
@@ -464,6 +465,10 @@ const hasCard = !hasFan && Boolean(url);
   .pv-avatar img {
     grid-area: 1 / 1;
   }
+  /* the letter is only a stand-in: once the logo has loaded it goes, so it can't show through */
+  .pv-avatar:has(img[data-ok]) .pv-letter {
+    visibility: hidden;
+  }
   .pv-avatar img {
     width: 100%;
     height: 100%;
@@ -538,6 +543,8 @@ const hasCard = !hasFan && Boolean(url);
     font-weight: 500;
   }
   .pv-arrow {
+    display: grid;
+    place-items: center;
     transition: transform 0.25s ease;
   }
   .pv-card:hover .pv-arrow {
@@ -678,6 +685,9 @@ const hasCard = !hasFan && Boolean(url);
     w.el.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
       img.addEventListener("error", () => {
         img.style.display = "none";
+      });
+      img.addEventListener("load", () => {
+        img.dataset.ok = "";
       });
       img.src = img.dataset.src ?? "";
     });
