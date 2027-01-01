@@ -52,8 +52,9 @@ const links = [
         </div>
         */}
 
-      {/* one centered row on every screen size */}
-      <ul class="flex flex-nowrap items-center justify-center gap-x-4 font-display text-sm sm:gap-x-5 md:col-start-2 md:gap-8">
+      {/* one row: on a phone it runs end to end, lining up with the page's side padding;
+          from md up it is centred */}
+      <ul class="flex flex-nowrap items-center justify-between gap-x-4 font-display text-sm md:col-start-2 md:justify-center md:gap-8">
         {links.map((link) => (
           <li class="text-center">
             {link.locked ? (
