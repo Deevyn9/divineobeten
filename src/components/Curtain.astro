@@ -13,6 +13,13 @@ const letters = "Divine Obeten".split("");
   </div>
 </div>
 
+<style is:global>
+  /* the real hero name waits while the preloader's copy of it flies into its place */
+  [data-name-hold] {
+    visibility: hidden;
+  }
+</style>
+
 <script>
   import { gsap } from "gsap";
   import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
@@ -48,15 +55,126 @@ const letters = "Divine Obeten".split("");
       build(t);
     });
 
+  // ---------- the name flies to the hero ----------
+  // On the first load the finished name in the curtain travels to where "Divine Obeten" sits in the
+  // hero (the element marked data-hero-name) while the curtain lifts. Only after it has landed does
+  // the rest of the hero's entrance start. If the hero name can't be found, is off screen or wraps
+  // onto two lines, there is no flight and the curtain simply lifts as before.
+  type Plan = {
+    h1: HTMLElement;
+    left: number;
+    cy: number;
+    fs: number;
+    weight: number;
+    spacing: string;
+  };
+
+  const planFlight = (): Plan | null => {
+    const h1 = document.querySelector<HTMLElement>("[data-hero-name]");
+    if (!h1) return null;
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    if (range.getClientRects().length !== 1) return null;
+    const r = range.getBoundingClientRect();
+    // the hero is still offset by its entrance (it starts a little lower): measure where it will rest
+    let dy = 0;
+    for (
+      let n: HTMLElement | null = h1;
+      n && n !== document.body;
+      n = n.parentElement
+    ) {
+      const tr = getComputedStyle(n).transform;
+      if (tr && tr !== "none") dy += new DOMMatrix(tr).m42;
+    }
+    const cy = r.top - dy + r.height / 2;
+    if (cy < 0 || cy > window.innerHeight) return null;
+    const cs = getComputedStyle(h1);
+    return {
+      h1,
+      left: r.left + window.scrollX,
+      cy: cy + window.scrollY,
+      fs: parseFloat(cs.fontSize),
+      weight: Number(cs.fontWeight) || 700,
+      spacing: cs.letterSpacing,
+    };
+  };
+
+  // a copy of the finished name, on top of everything, that travels to the plan's spot
+  const startFlight = (plan: Plan, line: HTMLElement) => {
+    const r = line.getBoundingClientRect();
+    const clone = line.cloneNode(true) as HTMLElement;
+    clone.removeAttribute("id");
+    Object.assign(clone.style, {
+      position: "absolute",
+      left: `${r.left + window.scrollX}px`,
+      top: `${r.top + r.height / 2 + window.scrollY}px`,
+      margin: "0",
+      zIndex: "10000",
+      pointerEvents: "none",
+    });
+    document.body.appendChild(clone);
+    gsap.set(clone, { yPercent: -50 });
+    plan.h1.setAttribute("data-name-hold", "");
+    line.style.visibility = "hidden"; // the copy stands in for it while it moves
+
+    const done = new Promise<void>((resolve) => {
+      gsap.to(clone, {
+        left: plan.left,
+        top: plan.cy,
+        fontSize: plan.fs,
+        fontWeight: plan.weight,
+        letterSpacing: plan.spacing,
+        duration: 1.05,
+        ease: "power3.inOut",
+        onComplete: resolve,
+      });
+    });
+
+    // the copy stays until the hero's own entrance has made the real name visible, then the real
+    // one takes over in the same instant
+    const land = () => {
+      const fade = plan.h1.closest<HTMLElement>("[data-hero]");
+      const t0 = performance.now();
+      const check = () => {
+        const shown = !fade || Number(getComputedStyle(fade).opacity) >= 0.99;
+        if (shown || performance.now() - t0 > 4000) {
+          plan.h1.removeAttribute("data-name-hold");
+          clone.remove();
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+      requestAnimationFrame(check);
+    };
+    // failsafe: the real name can never stay hidden
+    window.setTimeout(() => {
+      plan.h1.removeAttribute("data-name-hold");
+      clone.remove();
+    }, 9000);
+
+    return { done, land };
+  };
+
   // lift: the main panel leaves first, the accent panel trails it
-  const reveal = async () => {
+  const reveal = async (withName = false) => {
     const { root, main, accent, line } = els();
     const html = document.documentElement;
 
     setState("revealing");
     window.dispatchEvent(new CustomEvent("sound:play", { detail: "swoosh" }));
     window.dispatchEvent(new Event("curtain:unlock"));
-    window.dispatchEvent(new Event("curtain:reveal"));
+
+    const plan = withName && !reduced() && line ? planFlight() : null;
+    const flight = plan && line ? startFlight(plan, line) : null;
+    if (flight) {
+      // the rest of the hero starts when the name has landed
+      void flight.done.then(() => {
+        window.dispatchEvent(new Event("curtain:reveal"));
+        flight.land();
+      });
+    } else {
+      window.dispatchEvent(new Event("curtain:reveal"));
+    }
 
     if (!root || !main || !accent) {
       html.classList.remove("is-loading");
@@ -81,6 +199,7 @@ const letters = "Divine Obeten".split("");
 
     gsap.set(root, { visibility: "hidden" });
     if (line) {
+      line.style.visibility = "";
       gsap.set(line.querySelectorAll(".cw-ch"), {
         opacity: 0,
         clearProps: "transform",
@@ -213,7 +332,11 @@ const letters = "Divine Obeten".split("");
       moveAt + 0.7,
     );
 
-    t.call(reveal, [], moveAt + 0.7 + 0.55 + rest.length * 0.05 + HOLD);
+    t.call(
+      () => void reveal(true),
+      [],
+      moveAt + 0.7 + 0.55 + rest.length * 0.05 + HOLD,
+    );
   };
 
   let started = false;
