@@ -49,7 +49,7 @@ const ROLES = [
   "Frontend Engineer",
   "Creative Developer",
   "Design Engineer",
-  "Builder!!!",
+  "Builder!!",
 ];
 
 // TODO: replace each href with your own profile link
@@ -242,6 +242,10 @@ const socials = [
 
   gsap.registerPlugin(ScrambleTextPlugin);
 
+  // how long a role stays before the next one scrambles in, in seconds: a random time between
+  // these two. Change them here.
+  const HOLD_MIN = 5;
+  const HOLD_MAX = 8;
   let timer: number | undefined;
 
   const initRoleShuffle = () => {
@@ -274,10 +278,16 @@ const socials = [
         },
       });
 
-      timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
+      timer = window.setTimeout(
+        next,
+        gsap.utils.random(HOLD_MIN, HOLD_MAX) * 1000,
+      );
     };
 
-    timer = window.setTimeout(next, gsap.utils.random(10, 15) * 1000);
+    timer = window.setTimeout(
+      next,
+      gsap.utils.random(HOLD_MIN, HOLD_MAX) * 1000,
+    );
   };
 
   document.addEventListener("astro:page-load", initRoleShuffle);
