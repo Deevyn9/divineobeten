@@ -28,7 +28,9 @@ export type Profile = {
   icon?: string;
   /** a wide photo across the top of the card */
   photo?: string;
-  /** up to three pictures in a row across the top of the card (the gym). Used instead of `photo` */
+  /** up to three pictures in a row across the top of the card (the gym). Used instead of `photo`.
+   *  Save them as public/about/gym-1.jpg, gym-2.jpg and gym-3.jpg: portrait, about 400 x 500 px
+   *  (4:5), each under ~150 KB. Until they exist, each frame shows a labelled placeholder. */
   gallery?: string[];
   /** screenshots shown above the word on hover, at -4, 0 and 45 degrees (no card). Strava only */
   photos?: string[];
@@ -61,7 +63,7 @@ export const profiles: Record<"music" | "gym" | "running" | "anime", Profile> = 
     cta: "See my routines",
     url: "https://hevy.com/user/obe10",
     icon: "https://www.google.com/s2/favicons?domain=hevy.com&sz=128",
-    gallery: ["/about/gym-1.jpg", "/about/gym-2.jpg", "/about/gym-3.jpg"], // TODO: add these photos
+    gallery: ["/about/gym-1.jpeg", "/about/gym-2.jpeg", "/about/gym-5.jpeg"], // TODO: add these photos
   },
   running: {
     platform: "Strava",
